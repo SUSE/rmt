@@ -123,6 +123,17 @@ describe RMT::Mirror::Debian do
         expect(debian).to receive(:download_enqueued).twice
         expect(debian.mirror_metadata.size).to eq(0)
       end
+
+      it 'skips download and parsing the file when revalidate_repodata keyword is false and checksum is unchanged' do
+        debian_no_revalidate = described_class.new(**debian_mirror_configuration, revalidate_repodata: false)
+        allow(debian_no_revalidate).to receive(:temp).with(:metadata).and_return('bar')
+        allow(debian_no_revalidate).to receive(:download_cached!).and_return(release_ref)
+        allow(debian_no_revalidate).to receive(:metadata_updated?).and_return(false)
+        expect(debian_no_revalidate).to receive(:download_cached!).with(release_path, to: 'bar')
+        expect(debian_no_revalidate).to receive(:check_signature)
+        expect(debian_no_revalidate).to receive(:download_enqueued).twice
+        expect(debian_no_revalidate.mirror_metadata.size).to eq(0)
+      end
     end
 
     context 'nested debian repository' do

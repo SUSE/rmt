@@ -16,6 +16,8 @@ module RMT::Config
   ].freeze
 
   class << self
+    attr_accessor :revalidate_repodata_override
+
     def load
       sources = CONFIG_FILES.select { |f| File.readable?(f) }
       Config.load_and_set_settings(*sources)
@@ -43,6 +45,7 @@ module RMT::Config
     # This method checks whether to re-validate metadata content and packages
     # when the metadata did not change (default=true)
     def revalidate_repodata?
+      return @revalidate_repodata_override unless @revalidate_repodata_override.nil?
       return true if Settings.try(:mirroring).try(:revalidate_repodata).nil?
 
       ActiveModel::Type::Boolean.new.cast(Settings.mirroring.revalidate_repodata)

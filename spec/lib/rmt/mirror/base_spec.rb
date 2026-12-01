@@ -389,4 +389,22 @@ describe RMT::Mirror::Base do
       end
     end
   end
+
+  describe '#revalidate_repodata?' do
+    it 'defaults to RMT::Config.revalidate_repodata? when not specified' do
+      allow(RMT::Config).to receive(:revalidate_repodata?).and_return(false)
+      expect(base.revalidate_repodata?).to be false
+
+      allow(RMT::Config).to receive(:revalidate_repodata?).and_return(true)
+      expect(base.revalidate_repodata?).to be true
+    end
+
+    it 'returns explicit value when passed in constructor' do
+      instance = described_class.new(**mirror_configuration, revalidate_repodata: false)
+      expect(instance.revalidate_repodata?).to be false
+
+      instance = described_class.new(**mirror_configuration, revalidate_repodata: true)
+      expect(instance.revalidate_repodata?).to be true
+    end
+  end
 end
