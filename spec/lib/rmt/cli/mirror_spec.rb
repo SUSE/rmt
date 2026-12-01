@@ -174,8 +174,6 @@ RSpec.describe RMT::CLI::Mirror do
     end
 
     context 'revalidate option' do
-      after { RMT::Config.revalidate_repodata_override = nil }
-
       context 'when --revalidate is given without argument' do
         let(:argv) { ['all', '--revalidate'] }
 
@@ -346,8 +344,6 @@ RSpec.describe RMT::CLI::Mirror do
     end
 
     context 'revalidate option' do
-      after { RMT::Config.revalidate_repodata_override = nil }
-
       context 'when --revalidate false is given' do
         let(:argv) { ['repository', repository.friendly_id, '--revalidate', 'false'] }
 
@@ -497,7 +493,6 @@ RSpec.describe RMT::CLI::Mirror do
 
     context 'revalidate option' do
       let(:product) { create :product, :with_mirrored_repositories }
-      after { RMT::Config.revalidate_repodata_override = nil }
 
       context 'when --revalidate false is given' do
         let(:argv) { ['product', product.id, '--revalidate', 'false'] }

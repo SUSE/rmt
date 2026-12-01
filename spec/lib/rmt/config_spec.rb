@@ -45,28 +45,6 @@ RSpec.describe RMT::Config do
         it("defaults when supplied #{config_provided}") { expect(described_class.revalidate_repodata?).to be_falsey }
       end
     end
-
-    context 'with override' do
-      after { described_class.revalidate_repodata_override = nil }
-
-      it 'overrides Settings value when set to false' do
-        Settings['mirroring'].revalidate_repodata = true
-        described_class.revalidate_repodata_override = false
-        expect(described_class.revalidate_repodata?).to be false
-      end
-
-      it 'overrides Settings value when set to true' do
-        Settings['mirroring'].revalidate_repodata = false
-        described_class.revalidate_repodata_override = true
-        expect(described_class.revalidate_repodata?).to be true
-      end
-
-      it 'falls back to Settings when nil' do
-        Settings['mirroring'].revalidate_repodata = false
-        described_class.revalidate_repodata_override = nil
-        expect(described_class.revalidate_repodata?).to be false
-      end
-    end
   end
 
   describe '.mirror_drpm_files?' do

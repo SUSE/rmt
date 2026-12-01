@@ -237,22 +237,19 @@ class RMT::CLI::Mirror < RMT::CLI::Base
     return RMT::Config.revalidate_repodata? unless options.key?('revalidate')
 
     val = options['revalidate']
-    parsed = if val.nil?
-               false
-             else
-               case val.to_s.strip.downcase
-               when 'true', '1', 'yes'
-                 true
-               when 'false', '0', 'no'
-                 false
-               else
-                 raise RMT::CLI::Error.new(
-                   _("Invalid value '%{val}' for --revalidate. Expected 'true' or 'false'.") % { val: val }
-                 )
-               end
-             end
-
-    RMT::Config.revalidate_repodata_override = parsed
-    parsed
+    if val.nil?
+      false
+    else
+      case val.to_s.strip.downcase
+      when 'true', '1', 'yes'
+        true
+      when 'false', '0', 'no'
+        false
+      else
+        raise RMT::CLI::Error.new(
+          _("Invalid value '%{val}' for --revalidate. Expected 'true' or 'false'.") % { val: val }
+        )
+      end
+    end
   end
 end
