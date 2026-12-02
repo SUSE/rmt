@@ -39,10 +39,11 @@ class RMT::Mirror::Repomd < RMT::Mirror::Base
         # only enqueue repodata file for download when it has an updated checksum, else copy from cache
         if metadata_updated?(ref)
           enqueue ref
+          ref
         else
           FileUtils.cp(ref.cache_path, File.join(temp(:metadata), ref.relative_path))
+          revalidate_repodata? ? ref : nil
         end
-        (revalidate_repodata? || metadata_updated?(ref)) ? ref : nil
       end.compact
 
     download_enqueued
