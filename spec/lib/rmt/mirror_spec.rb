@@ -135,7 +135,9 @@ RSpec.describe RMT::Mirror do
       it 'creates a repomd mirror instance and calls mirror' do
         expect(repomd_mirror).to receive(:mirror)
         mirror.mirror_now
-        expect(RMT::Mirror::Repomd).to have_received(:new).with(hash_including(revalidate_repodata: false))
+        expect(RMT::Mirror::Repomd).to have_received(:new).with(
+          hash_including(revalidate_repodata: mirror.revalidate_repodata, deep_verify: mirror.deep_verify)
+        )
       end
     end
 
@@ -150,13 +152,55 @@ RSpec.describe RMT::Mirror do
       it 'creates a debian mirror instance and calls mirror' do
         expect(debian_mirror).to receive(:mirror)
         mirror.mirror_now
-        expect(RMT::Mirror::Debian).to have_received(:new).with(hash_including(revalidate_repodata: false))
+        expect(RMT::Mirror::Debian).to have_received(:new).with(
+          hash_including(revalidate_repodata: mirror.revalidate_repodata, deep_verify: mirror.deep_verify)
+        )
       end
     end
 
     it 'raises an exception if the repository type is unknown' do
       allow(mirror).to receive(:repository_type).and_return(nil)
       expect { mirror.mirror_now }.to raise_error(RMT::Mirror::Exception)
+    end
+  end
+
+  describe '#revalidate_repodata' do
+    it 'defaults to RMT::Config.revalidate_repodata?' do
+      allow(RMT::Config).to receive(:revalidate_repodata?).and_return(false)
+      m = described_class.new(repository: repository, mirroring_base_dir: mirroring_base_dir, logger: nil)
+      expect(m.revalidate_repodata).to be false
+
+      allow(RMT::Config).to receive(:revalidate_repodata?).and_return(true)
+      m = described_class.new(repository: repository, mirroring_base_dir: mirroring_base_dir, logger: nil)
+      expect(m.revalidate_repodata).to be true
+    end
+
+    it 'uses explicit revalidate_repodata passed in constructor' do
+      m = described_class.new(repository: repository, mirroring_base_dir: mirroring_base_dir, logger: nil, revalidate_repodata: false)
+      expect(m.revalidate_repodata).to be false
+
+      m = described_class.new(repository: repository, mirroring_base_dir: mirroring_base_dir, logger: nil, revalidate_repodata: true)
+      expect(m.revalidate_repodata).to be true
+    end
+  end
+
+  describe '#deep_verify' do
+    it 'defaults to RMT::Config.verify_checksums?' do
+      allow(RMT::Config).to receive(:verify_checksums?).and_return(false)
+      m = described_class.new(repository: repository, mirroring_base_dir: mirroring_base_dir, logger: nil)
+      expect(m.deep_verify).to be false
+
+      allow(RMT::Config).to receive(:verify_checksums?).and_return(true)
+      m = described_class.new(repository: repository, mirroring_base_dir: mirroring_base_dir, logger: nil)
+      expect(m.deep_verify).to be true
+    end
+
+    it 'uses explicit deep_verify passed in constructor' do
+      m = described_class.new(repository: repository, mirroring_base_dir: mirroring_base_dir, logger: nil, deep_verify: false)
+      expect(m.deep_verify).to be false
+
+      m = described_class.new(repository: repository, mirroring_base_dir: mirroring_base_dir, logger: nil, deep_verify: true)
+      expect(m.deep_verify).to be true
     end
   end
 end

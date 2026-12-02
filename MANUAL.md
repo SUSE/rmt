@@ -186,18 +186,18 @@ All commands accept the `-d` (`--debug`) flag, which shows debug output.
 
     `rmt-cli repos disable 2526 3263`
 
-  * `rmt-cli mirror [all] [--[no-]revalidate]`:
+  * `rmt-cli mirror [all] [--[no-]revalidate] [--[no-]verify-checksums]`:
     In its default configuration, RMT mirrors its enabled product repositories automatically once every night.
     This command starts this mirroring process manually. Changes made to repository mirroring settings while mirroring is in progress are respected by the mirroring process.
 
-  * `rmt-cli mirror repository <id>... [--[no-]revalidate]`:
+  * `rmt-cli mirror repository <id>... [--[no-]revalidate] [--[no-]verify-checksums]`:
     Mirrors only the enabled repositories with the given repository IDs.
 
     Example:
 
     `rmt-cli mirror repository 2526 3263`
 
-  * `rmt-cli mirror product <id | string>... [--[no-]revalidate]`:
+  * `rmt-cli mirror product <id | string>... [--[no-]revalidate] [--[no-]verify-checksums]`:
     Mirrors only the enabled repositories of the given products.
 
     Example:
@@ -210,6 +210,10 @@ All commands accept the `-d` (`--debug`) flag, which shows debug output.
     All `mirror` commands also accept the `--revalidate` and `--no-revalidate` flags.
     With `--revalidate`, RMT validates all repodata files again. With `--no-revalidate`, RMT validates only the changed files.
     These flags override the `mirroring.revalidate_repodata` setting from `/etc/rmt.conf` for this run.
+
+    All `mirror` commands also accept the `--verify-checksums` and `--no-verify-checksums` flags.
+    With `--verify-checksums`, RMT verifies the SHA256 checksums of all local packages against the metadata and downloads corrupted files again. The default is `false`.
+    This option enables repodata revalidation and you cannot combine it with `--no-revalidate`.
 
 When all enabled repositories are fully mirrored, you can register your client systems against RMT by running `SUSEConnect --url https://<RMT hostname>` on the client machine.
 After successful registration the repositories from RMT will be used by `zypper` on the client machine.
@@ -338,6 +342,8 @@ The `mirroring` section lets you adjust mirroring behavior.
     Whether to mirror source (arch = `src`) RPM packages or not. Defaults to `false`.
   * `mirroring.revalidate_repodata`:
     Whether to re-validate repodata content and packages when the repodata did not change. Defaults to `true` if absent. Can be overridden on the command line using `rmt-cli mirror --[no-]revalidate`.
+  * `mirroring.verify_checksums`:
+    Whether to compute and verify cryptographic checksums of all existing local package files on disk against metadata. Defaults to `false` if absent. Can be overridden on the command line using `rmt-cli mirror --[no-]verify-checksums`.
   * `mirroring.dedup_method`:
     Whether to deduplicate files by a hardlink or copy. Possible values are:
     `hardlink`, `copy`. Defaults to `hardlink`.
