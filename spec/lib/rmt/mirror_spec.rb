@@ -132,9 +132,9 @@ RSpec.describe RMT::Mirror do
       end
 
       it 'creates a repomd mirror instance and calls mirror' do
-        expect(RMT::Mirror::Repomd).to receive(:new).with(hash_including(revalidate_repodata: mirror.revalidate_repodata)).and_return(repomd_mirror)
         expect(repomd_mirror).to receive(:mirror)
         mirror.mirror_now
+        expect(RMT::Mirror::Repomd).to have_received(:new).with(hash_including(revalidate_repodata: mirror.revalidate_repodata))
       end
     end
 
@@ -147,9 +147,9 @@ RSpec.describe RMT::Mirror do
       end
 
       it 'creates a debian mirror instance and calls mirror' do
-        expect(RMT::Mirror::Debian).to receive(:new).with(hash_including(revalidate_repodata: mirror.revalidate_repodata)).and_return(debian_mirror)
         expect(debian_mirror).to receive(:mirror)
         mirror.mirror_now
+        expect(RMT::Mirror::Debian).to have_received(:new).with(hash_including(revalidate_repodata: mirror.revalidate_repodata))
       end
     end
 

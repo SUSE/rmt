@@ -178,8 +178,8 @@ RSpec.describe RMT::CLI::Mirror do
         let(:argv) { ['all', '--revalidate'] }
 
         it 'passes revalidate_repodata: true to RMT::Mirror' do
-          expect(RMT::Mirror).to receive(:new).with(hash_including(revalidate_repodata: true)).and_return(mirror)
-          command
+          expect { command }.to output(/Mirroring complete/).to_stdout
+          expect(RMT::Mirror).to have_received(:new).with(hash_including(revalidate_repodata: true))
         end
       end
 
@@ -187,8 +187,8 @@ RSpec.describe RMT::CLI::Mirror do
         let(:argv) { ['all', '--revalidate', 'true'] }
 
         it 'passes revalidate_repodata: true to RMT::Mirror' do
-          expect(RMT::Mirror).to receive(:new).with(hash_including(revalidate_repodata: true)).and_return(mirror)
-          command
+          expect { command }.to output(/Mirroring complete/).to_stdout
+          expect(RMT::Mirror).to have_received(:new).with(hash_including(revalidate_repodata: true))
         end
       end
 
@@ -196,8 +196,8 @@ RSpec.describe RMT::CLI::Mirror do
         let(:argv) { ['all', '--revalidate=true'] }
 
         it 'passes revalidate_repodata: true to RMT::Mirror' do
-          expect(RMT::Mirror).to receive(:new).with(hash_including(revalidate_repodata: true)).and_return(mirror)
-          command
+          expect { command }.to output(/Mirroring complete/).to_stdout
+          expect(RMT::Mirror).to have_received(:new).with(hash_including(revalidate_repodata: true))
         end
       end
 
@@ -205,8 +205,8 @@ RSpec.describe RMT::CLI::Mirror do
         let(:argv) { ['all', '--revalidate', 'false'] }
 
         it 'passes revalidate_repodata: false to RMT::Mirror' do
-          expect(RMT::Mirror).to receive(:new).with(hash_including(revalidate_repodata: false)).and_return(mirror)
-          command
+          expect { command }.to output(/Mirroring complete/).to_stdout
+          expect(RMT::Mirror).to have_received(:new).with(hash_including(revalidate_repodata: false))
         end
       end
 
@@ -214,8 +214,8 @@ RSpec.describe RMT::CLI::Mirror do
         let(:argv) { ['all', '--revalidate=false'] }
 
         it 'passes revalidate_repodata: false to RMT::Mirror' do
-          expect(RMT::Mirror).to receive(:new).with(hash_including(revalidate_repodata: false)).and_return(mirror)
-          command
+          expect { command }.to output(/Mirroring complete/).to_stdout
+          expect(RMT::Mirror).to have_received(:new).with(hash_including(revalidate_repodata: false))
         end
       end
 
@@ -223,8 +223,8 @@ RSpec.describe RMT::CLI::Mirror do
         let(:argv) { ['all', '--no-revalidate'] }
 
         it 'passes revalidate_repodata: false to RMT::Mirror' do
-          expect(RMT::Mirror).to receive(:new).with(hash_including(revalidate_repodata: false)).and_return(mirror)
-          command
+          expect { command }.to output(/Mirroring complete/).to_stdout
+          expect(RMT::Mirror).to have_received(:new).with(hash_including(revalidate_repodata: false))
         end
       end
 
@@ -233,8 +233,8 @@ RSpec.describe RMT::CLI::Mirror do
 
         it 'falls back to RMT::Config.revalidate_repodata?' do
           allow(RMT::Config).to receive(:revalidate_repodata?).and_return(false)
-          expect(RMT::Mirror).to receive(:new).with(hash_including(revalidate_repodata: false)).and_return(mirror)
-          command
+          expect { command }.to output(/Mirroring complete/).to_stdout
+          expect(RMT::Mirror).to have_received(:new).with(hash_including(revalidate_repodata: false))
         end
       end
 
@@ -348,8 +348,8 @@ RSpec.describe RMT::CLI::Mirror do
         let(:argv) { ['repository', repository.friendly_id, '--revalidate', 'false'] }
 
         it 'passes revalidate_repodata: false to RMT::Mirror' do
-          expect(RMT::Mirror).to receive(:new).with(hash_including(revalidate_repodata: false)).and_return(mirror)
-          command
+          expect { command }.to output(/Mirroring complete/).to_stdout
+          expect(RMT::Mirror).to have_received(:new).with(hash_including(revalidate_repodata: false))
         end
       end
 
@@ -498,8 +498,8 @@ RSpec.describe RMT::CLI::Mirror do
         let(:argv) { ['product', product.id, '--revalidate', 'false'] }
 
         it 'passes revalidate_repodata: false to RMT::Mirror' do
-          expect(RMT::Mirror).to receive(:new).with(hash_including(revalidate_repodata: false)).at_least(:once).and_return(mirror)
-          command
+          expect { command }.to output(/Mirroring complete/).to_stdout
+          expect(RMT::Mirror).to have_received(:new).with(hash_including(revalidate_repodata: false)).at_least(:once)
         end
       end
 

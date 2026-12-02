@@ -1,6 +1,11 @@
 class RMT::CLI::Mirror < RMT::CLI::Base
   class_option :do_not_raise_unpublished, desc: _('Do not fail the command if product is in alpha or beta stage'), type: :boolean, required: false
-  class_option :revalidate, desc: _('Override revalidate_repodata setting (true/false)'), type: :string, banner: 'true|false', lazy_default: 'true', required: false
+  class_option :revalidate,
+               desc: _('Override revalidate_repodata setting (true/false)'),
+               type: :string,
+               banner: 'true|false',
+               lazy_default: 'true',
+               required: false
 
   # mirroring shares the rmt-cli lock with sync, which writes the same repositories rows
   # Both run off timers with a nine hour randomised delay, so they overlap routinely,

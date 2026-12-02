@@ -140,6 +140,7 @@ RSpec.describe RMT::Mirror::Repomd do
 
     it 'returns only changed files when revalidate_repodata keyword is false' do
       repomd_no_revalidate = described_class.new(**repomd_mirror_configuration, revalidate_repodata: false)
+      allow(repomd_no_revalidate).to receive(:temp).with(:metadata).and_return('a')
       allow(repomd_no_revalidate).to receive(:download_cached!).and_return(repomd_ref)
       allow(repomd_no_revalidate).to receive(:check_signature)
       allow(repomd_no_revalidate).to receive(:download_enqueued)
