@@ -20,6 +20,7 @@ mirroring:
   mirror_drpm: {{ rmt_mirror_drpm | default(true) | lower }}
   mirror_src: {{ rmt_mirror_src | lower }}
   revalidate_repodata: {{ rmt_revalidate_repodata | default(true) | lower }}
+  verify_checksums: {{ rmt_verify_checksums | default(false) | lower }}
   dedup_method: {{ rmt_dedup_method }}
 
 http_client:
