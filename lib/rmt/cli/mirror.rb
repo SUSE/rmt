@@ -1,7 +1,7 @@
 class RMT::CLI::Mirror < RMT::CLI::Base
   class_option :do_not_raise_unpublished, desc: _('Do not fail the command if product is in alpha or beta stage'), type: :boolean, required: false
   class_option :revalidate,
-               desc: _('Override revalidate_repodata setting'),
+               desc: _('Check all repodata files (--no-revalidate: only changed ones). Overrides mirroring.revalidate_repodata in rmt.yml'),
                type: :boolean,
                required: false
 
@@ -166,10 +166,6 @@ class RMT::CLI::Mirror < RMT::CLI::Base
     downloaded_files_count = 0
     downloaded_files_size = 0
 
-    unless options[:revalidate].nil?
-      logger.debug(_('Overriding repodata revalidation to %{value} via CLI flag') % { value: revalidate_repodata_value })
-    end
-
     repos.compact.each do |repo|
       unless repo.mirroring_enabled
         errors << (_('Mirroring of repository with ID %{repo_id} is not enabled') % { repo_id: repo.friendly_id })
@@ -187,7 +183,7 @@ class RMT::CLI::Mirror < RMT::CLI::Base
         mirroring_base_dir: RMT::DEFAULT_MIRROR_DIR,
         mirror_sources: RMT::Config.mirror_src_files?,
         is_airgapped: false,
-        revalidate_repodata: revalidate_repodata_value
+        revalidate_repodata: options[:revalidate]
       }
 
       files_count, files_size = RMT::Mirror.new(**configuration).mirror_now
@@ -231,9 +227,5 @@ class RMT::CLI::Mirror < RMT::CLI::Base
     minutes, seconds = remainder.divmod(60)
 
     '%02d:%02d:%02d' % [hours, minutes, seconds]
-  end
-
-  def revalidate_repodata_value
-    options[:revalidate].nil? ? RMT::Config.revalidate_repodata? : options[:revalidate]
   end
 end

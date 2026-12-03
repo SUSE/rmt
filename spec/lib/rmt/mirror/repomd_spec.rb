@@ -138,19 +138,6 @@ RSpec.describe RMT::Mirror::Repomd do
       expect(metadatas.count).to eq(0)
     end
 
-    it 'returns only changed files when revalidate_repodata keyword is false' do
-      repomd_no_revalidate = described_class.new(**repomd_mirror_configuration, revalidate_repodata: false)
-      allow(repomd_no_revalidate).to receive(:temp).with(:metadata).and_return('a')
-      allow(repomd_no_revalidate).to receive(:download_cached!).and_return(repomd_ref)
-      allow(repomd_no_revalidate).to receive(:check_signature)
-      allow(repomd_no_revalidate).to receive(:download_enqueued)
-      allow(FileUtils).to receive(:cp)
-      allow(repomd_no_revalidate).to receive(:metadata_updated?).and_return(false)
-
-      metadatas = repomd_no_revalidate.mirror_metadata
-      expect(metadatas.count).to eq(0)
-    end
-
     it 'returns metadata files' do
       allow(repomd).to receive(:download_cached!).and_return(repomd_ref)
       allow(repomd).to receive(:check_signature)

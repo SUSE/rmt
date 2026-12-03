@@ -2,7 +2,7 @@ class RMT::Mirror
   RPM_FILE_NEEDLE = 'repodata/repomd.xml'.freeze
   DEB_FILE_NEEDLE = 'Release'.freeze
 
-  attr_reader :logger, :mirroring_base_dir, :mirror_sources, :is_airgapped, :repository, :revalidate_repodata
+  attr_reader :logger, :mirroring_base_dir, :mirror_sources, :is_airgapped, :repository
 
   def initialize(repository:, mirroring_base_dir:, logger:, mirror_sources: false, is_airgapped: false, revalidate_repodata: nil)
     @repository = repository
@@ -10,7 +10,7 @@ class RMT::Mirror
     @mirroring_base_dir = mirroring_base_dir
     @mirror_sources = mirror_sources
     @is_airgapped = is_airgapped
-    @revalidate_repodata = revalidate_repodata.nil? ? RMT::Config.revalidate_repodata? : revalidate_repodata
+    @revalidate_repodata = revalidate_repodata
   end
 
   def mirror_now
@@ -19,7 +19,7 @@ class RMT::Mirror
                       mirroring_base_dir: mirroring_base_dir,
                       mirror_sources: mirror_sources,
                       is_airgapped: is_airgapped,
-                      revalidate_repodata: revalidate_repodata }
+                      revalidate_repodata: @revalidate_repodata }
 
     instance = repository_mirror_class.new(**configuration)
     instance.mirror
