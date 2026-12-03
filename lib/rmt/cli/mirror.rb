@@ -1,10 +1,8 @@
 class RMT::CLI::Mirror < RMT::CLI::Base
   class_option :do_not_raise_unpublished, desc: _('Do not fail the command if product is in alpha or beta stage'), type: :boolean, required: false
   class_option :revalidate,
-               desc: _('Override revalidate_repodata setting (true/false)'),
-               type: :string,
-               banner: 'true|false',
-               lazy_default: 'true',
+               desc: _('Override revalidate_repodata setting'),
+               type: :boolean,
                required: false
 
   # mirroring shares the rmt-cli lock with sync, which writes the same repositories rows
@@ -14,7 +12,6 @@ class RMT::CLI::Mirror < RMT::CLI::Base
 
   desc 'all', _('Mirror all enabled repositories')
   def all
-    revalidate_repodata_value
     RMT::Lockfile.lock(timeout: LOCK_TIMEOUT) do
       downloaded_files_count = 0
       downloaded_files_size = 0
@@ -58,7 +55,6 @@ class RMT::CLI::Mirror < RMT::CLI::Base
 
   desc 'repository IDS', _('Mirror enabled repositories with given repository IDs')
   def repository(*ids)
-    revalidate_repodata_value
     RMT::Lockfile.lock(timeout: LOCK_TIMEOUT) do
       start_time = Time.current
 
@@ -85,7 +81,6 @@ class RMT::CLI::Mirror < RMT::CLI::Base
 
   desc 'product IDS', _('Mirror enabled repositories for a product with given product IDs')
   def product(*targets)
-    revalidate_repodata_value
     RMT::Lockfile.lock(timeout: LOCK_TIMEOUT) do
       start_time = Time.current
 
@@ -171,7 +166,7 @@ class RMT::CLI::Mirror < RMT::CLI::Base
     downloaded_files_count = 0
     downloaded_files_size = 0
 
-    if options.key?('revalidate')
+    unless options[:revalidate].nil?
       logger.debug(_('Overriding repodata revalidation to %{value} via CLI flag') % { value: revalidate_repodata_value })
     end
 
@@ -239,22 +234,6 @@ class RMT::CLI::Mirror < RMT::CLI::Base
   end
 
   def revalidate_repodata_value
-    return RMT::Config.revalidate_repodata? unless options.key?('revalidate')
-
-    val = options['revalidate']
-    if val.nil?
-      false
-    else
-      case val.to_s.strip.downcase
-      when 'true', '1', 'yes'
-        true
-      when 'false', '0', 'no'
-        false
-      else
-        raise RMT::CLI::Error.new(
-          _("Invalid value '%{val}' for --revalidate. Expected 'true' or 'false'.") % { val: val }
-        )
-      end
-    end
+    options[:revalidate].nil? ? RMT::Config.revalidate_repodata? : options[:revalidate]
   end
 end

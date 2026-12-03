@@ -174,48 +174,12 @@ RSpec.describe RMT::CLI::Mirror do
     end
 
     context 'revalidate option' do
-      context 'when --revalidate is given without argument' do
+      context 'when --revalidate is given' do
         let(:argv) { ['all', '--revalidate'] }
 
         it 'passes revalidate_repodata: true to RMT::Mirror' do
           expect { command }.to output(/Mirroring complete/).to_stdout
           expect(RMT::Mirror).to have_received(:new).with(hash_including(revalidate_repodata: true))
-        end
-      end
-
-      context 'when --revalidate true is given' do
-        let(:argv) { ['all', '--revalidate', 'true'] }
-
-        it 'passes revalidate_repodata: true to RMT::Mirror' do
-          expect { command }.to output(/Mirroring complete/).to_stdout
-          expect(RMT::Mirror).to have_received(:new).with(hash_including(revalidate_repodata: true))
-        end
-      end
-
-      context 'when --revalidate=true is given' do
-        let(:argv) { ['all', '--revalidate=true'] }
-
-        it 'passes revalidate_repodata: true to RMT::Mirror' do
-          expect { command }.to output(/Mirroring complete/).to_stdout
-          expect(RMT::Mirror).to have_received(:new).with(hash_including(revalidate_repodata: true))
-        end
-      end
-
-      context 'when --revalidate false is given' do
-        let(:argv) { ['all', '--revalidate', 'false'] }
-
-        it 'passes revalidate_repodata: false to RMT::Mirror' do
-          expect { command }.to output(/Mirroring complete/).to_stdout
-          expect(RMT::Mirror).to have_received(:new).with(hash_including(revalidate_repodata: false))
-        end
-      end
-
-      context 'when --revalidate=false is given' do
-        let(:argv) { ['all', '--revalidate=false'] }
-
-        it 'passes revalidate_repodata: false to RMT::Mirror' do
-          expect { command }.to output(/Mirroring complete/).to_stdout
-          expect(RMT::Mirror).to have_received(:new).with(hash_including(revalidate_repodata: false))
         end
       end
 
@@ -235,16 +199,6 @@ RSpec.describe RMT::CLI::Mirror do
           allow(RMT::Config).to receive(:revalidate_repodata?).and_return(false)
           expect { command }.to output(/Mirroring complete/).to_stdout
           expect(RMT::Mirror).to have_received(:new).with(hash_including(revalidate_repodata: false))
-        end
-      end
-
-      context 'when invalid value is given' do
-        let(:argv) { ['all', '--revalidate', 'invalid'] }
-
-        it 'raises an error and exits with code 1' do
-          expect { command }
-            .to raise_error(SystemExit) { |e| expect(e.status).to eq(1) }
-            .and output("Invalid value 'invalid' for --revalidate. Expected 'true' or 'false'.\n").to_stderr
         end
       end
     end
@@ -344,22 +298,21 @@ RSpec.describe RMT::CLI::Mirror do
     end
 
     context 'revalidate option' do
-      context 'when --revalidate false is given' do
-        let(:argv) { ['repository', repository.friendly_id, '--revalidate', 'false'] }
+      context 'when --revalidate is given' do
+        let(:argv) { ['repository', repository.friendly_id, '--revalidate'] }
+
+        it 'passes revalidate_repodata: true to RMT::Mirror' do
+          expect { command }.to output(/Mirroring complete/).to_stdout
+          expect(RMT::Mirror).to have_received(:new).with(hash_including(revalidate_repodata: true))
+        end
+      end
+
+      context 'when --no-revalidate is given' do
+        let(:argv) { ['repository', repository.friendly_id, '--no-revalidate'] }
 
         it 'passes revalidate_repodata: false to RMT::Mirror' do
           expect { command }.to output(/Mirroring complete/).to_stdout
           expect(RMT::Mirror).to have_received(:new).with(hash_including(revalidate_repodata: false))
-        end
-      end
-
-      context 'when invalid value is given' do
-        let(:argv) { ['repository', repository.friendly_id, '--revalidate', 'invalid'] }
-
-        it 'raises an error and exits with code 1' do
-          expect { command }
-            .to raise_error(SystemExit) { |e| expect(e.status).to eq(1) }
-            .and output("Invalid value 'invalid' for --revalidate. Expected 'true' or 'false'.\n").to_stderr
         end
       end
     end
@@ -494,22 +447,21 @@ RSpec.describe RMT::CLI::Mirror do
     context 'revalidate option' do
       let(:product) { create :product, :with_mirrored_repositories }
 
-      context 'when --revalidate false is given' do
-        let(:argv) { ['product', product.id, '--revalidate', 'false'] }
+      context 'when --revalidate is given' do
+        let(:argv) { ['product', product.id, '--revalidate'] }
+
+        it 'passes revalidate_repodata: true to RMT::Mirror' do
+          expect { command }.to output(/Mirroring complete/).to_stdout
+          expect(RMT::Mirror).to have_received(:new).with(hash_including(revalidate_repodata: true)).at_least(:once)
+        end
+      end
+
+      context 'when --no-revalidate is given' do
+        let(:argv) { ['product', product.id, '--no-revalidate'] }
 
         it 'passes revalidate_repodata: false to RMT::Mirror' do
           expect { command }.to output(/Mirroring complete/).to_stdout
           expect(RMT::Mirror).to have_received(:new).with(hash_including(revalidate_repodata: false)).at_least(:once)
-        end
-      end
-
-      context 'when invalid value is given' do
-        let(:argv) { ['product', product.id, '--revalidate', 'invalid'] }
-
-        it 'raises an error and exits with code 1' do
-          expect { command }
-            .to raise_error(SystemExit) { |e| expect(e.status).to eq(1) }
-            .and output("Invalid value 'invalid' for --revalidate. Expected 'true' or 'false'.\n").to_stderr
         end
       end
     end
