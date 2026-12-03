@@ -173,10 +173,6 @@ class RMT::CLI::Mirror < RMT::CLI::Base
     downloaded_files_count = 0
     downloaded_files_size = 0
 
-    unless options[:revalidate].nil?
-      logger.debug(_('Overriding repodata revalidation to %{value} via CLI flag') % { value: revalidate_repodata_value })
-    end
-
     if verify_checksums_value
       logger.warn(_('Package checksum verification enabled: computing cryptographic hashes for all local packages. This will increase disk I/O.'))
     end
@@ -199,7 +195,7 @@ class RMT::CLI::Mirror < RMT::CLI::Base
         mirror_sources: RMT::Config.mirror_src_files?,
         is_airgapped: false,
         revalidate_repodata: revalidate_repodata_value,
-        deep_verify: verify_checksums_value
+        deep_verify: options[:verify_checksums]
       }
 
       files_count, files_size = RMT::Mirror.new(**configuration).mirror_now
@@ -258,6 +254,6 @@ class RMT::CLI::Mirror < RMT::CLI::Base
 
     return true if verify_checksums_value
 
-    options[:revalidate].nil? ? RMT::Config.revalidate_repodata? : options[:revalidate]
+    options[:revalidate]
   end
 end
