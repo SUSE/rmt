@@ -150,16 +150,17 @@ You can install and run this wizard like this:
 
     `rmt-cli repos disable 2526 3263`
 
-  * `rmt-cli mirror [--[no-]revalidate]`:
+  * `rmt-cli mirror [--[no-]revalidate] [--[no-]verify-checksums]`:
     In its default configuration, RMT mirrors its enabled product repositories automatically once every night.
     This command starts this mirroring process manually. Changes made to repository mirroring settings while mirroring is in progress are respected by the mirroring process.
 
     Subcommands:
-    * `rmt-cli mirror repository <ids...> [--[no-]revalidate]`
-    * `rmt-cli mirror product <ids...> [--[no-]revalidate]`
+    * `rmt-cli mirror repository <ids...> [--[no-]revalidate] [--[no-]verify-checksums]`
+    * `rmt-cli mirror product <ids...> [--[no-]revalidate] [--[no-]verify-checksums]`
 
     Options:
     * `--revalidate` / `--no-revalidate`: Override the `mirroring.revalidate_repodata` setting from `/etc/rmt.conf` for this run.
+    * `--verify-checksums` / `--no-verify-checksums`: Verify cryptographic checksums (SHA256) of all local packages on disk against metadata, re-downloading any corrupted files. Defaults to `false`. Note: this enables repodata revalidation and cannot be combined with `--no-revalidate`.
 
 When all enabled repositories are fully mirrored, you can register your client systems against RMT by running `SUSEConnect --url https://<RMT hostname>` on the client machine.
 After successful registration the repositories from RMT will be used by `zypper` on the client machine.
@@ -274,6 +275,8 @@ The `mirroring` section lets you adjust mirroring behavior.
     Whether to mirror source (arch = `src`) RPM packages or not.
   * `mirroring.revalidate_repodata`:
     Whether to re-validate repodata content and packages when the repodata did not change. Defaults to `true` if absent. Can be overridden on the command line using `rmt-cli mirror --[no-]revalidate`.
+  * `mirroring.verify_checksums`:
+    Whether to compute and verify cryptographic checksums of all existing local package files on disk against metadata. Defaults to `false` if absent. Can be overridden on the command line using `rmt-cli mirror --[no-]verify-checksums`.
   * `mirroring.dedup_method`:
     Whether to deduplicate files by a hardlink or copy. Possible values are:
     `hardlink`, `copy`

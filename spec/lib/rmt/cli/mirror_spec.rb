@@ -144,7 +144,8 @@ RSpec.describe RMT::CLI::Mirror do
             mirroring_base_dir: anything,
             mirror_sources: anything,
             is_airgapped: anything,
-            revalidate_repodata: anything
+            revalidate_repodata: anything,
+            deep_verify: anything
           ).and_return(mirror_repo)
 
           allow(RMT::Mirror).to receive(:new).with(
@@ -153,7 +154,8 @@ RSpec.describe RMT::CLI::Mirror do
             mirroring_base_dir: anything,
             mirror_sources: anything,
             is_airgapped: anything,
-            revalidate_repodata: anything
+            revalidate_repodata: anything,
+            deep_verify: anything
           ).and_return(mirror_add_repo)
         end
 
@@ -198,6 +200,45 @@ RSpec.describe RMT::CLI::Mirror do
         it 'passes revalidate_repodata: nil so the mirror falls back to the configuration' do
           expect { command }.to output(/Mirroring complete/).to_stdout
           expect(RMT::Mirror).to have_received(:new).with(hash_including(revalidate_repodata: nil))
+        end
+      end
+    end
+
+    context 'verify_checksums option' do
+      context 'when --verify-checksums is given' do
+        let(:argv) { ['all', '--verify-checksums'] }
+
+        it 'passes deep_verify: true and revalidate_repodata: true to RMT::Mirror' do
+          expect { command }.to output(/Mirroring complete/).to_stdout
+          expect(RMT::Mirror).to have_received(:new).with(hash_including(deep_verify: true, revalidate_repodata: true))
+        end
+      end
+
+      context 'when --no-verify-checksums is given' do
+        let(:argv) { ['all', '--no-verify-checksums'] }
+
+        it 'passes deep_verify: false to RMT::Mirror' do
+          expect { command }.to output(/Mirroring complete/).to_stdout
+          expect(RMT::Mirror).to have_received(:new).with(hash_including(deep_verify: false))
+        end
+      end
+
+      context 'when --verify-checksums is omitted' do
+        let(:argv) { ['all'] }
+
+        it 'passes deep_verify: nil so the mirror falls back to the configuration' do
+          expect { command }.to output(/Mirroring complete/).to_stdout
+          expect(RMT::Mirror).to have_received(:new).with(hash_including(deep_verify: nil))
+        end
+      end
+
+      context 'when combined with --no-revalidate' do
+        let(:argv) { ['all', '--verify-checksums', '--no-revalidate'] }
+
+        it 'raises an error about incompatible options' do
+          expect { command }
+            .to raise_error(SystemExit) { |e| expect(e.status).to eq(1) }
+            .and output("Cannot combine --no-revalidate with --verify-checksums because checksum verification requires repodata revalidation.\n").to_stderr
         end
       end
     end
@@ -293,6 +334,26 @@ RSpec.describe RMT::CLI::Mirror do
           .to raise_error(SystemExit) { |e| expect(e.status).to eq(1) }
           .and output(error_log).to_stdout
           .and output(exit_with_error_message).to_stderr
+      end
+    end
+
+    context 'verify_checksums option' do
+      context 'when --verify-checksums is given' do
+        let(:argv) { ['repository', repository.friendly_id, '--verify-checksums'] }
+
+        it 'passes deep_verify: true and revalidate_repodata: true to RMT::Mirror' do
+          expect { command }.to output(/Mirroring complete/).to_stdout
+          expect(RMT::Mirror).to have_received(:new).with(hash_including(deep_verify: true, revalidate_repodata: true))
+        end
+      end
+
+      context 'when --no-verify-checksums is given' do
+        let(:argv) { ['repository', repository.friendly_id, '--no-verify-checksums'] }
+
+        it 'passes deep_verify: false to RMT::Mirror' do
+          expect { command }.to output(/Mirroring complete/).to_stdout
+          expect(RMT::Mirror).to have_received(:new).with(hash_including(deep_verify: false))
+        end
       end
     end
   end
@@ -419,6 +480,28 @@ RSpec.describe RMT::CLI::Mirror do
         it 'log the warning and does not raise an error' do
           allow_any_instance_of(RMT::Mirror::SumaProductTree).to receive(:mirror)
           expect { command }.to output(error_log).to_stdout
+        end
+      end
+    end
+
+    context 'verify_checksums option' do
+      let(:product) { create :product, :with_mirrored_repositories }
+
+      context 'when --verify-checksums is given' do
+        let(:argv) { ['product', product.id, '--verify-checksums'] }
+
+        it 'passes deep_verify: true and revalidate_repodata: true to RMT::Mirror' do
+          expect { command }.to output(/Mirroring complete/).to_stdout
+          expect(RMT::Mirror).to have_received(:new).with(hash_including(deep_verify: true, revalidate_repodata: true)).at_least(:once)
+        end
+      end
+
+      context 'when --no-verify-checksums is given' do
+        let(:argv) { ['product', product.id, '--no-verify-checksums'] }
+
+        it 'passes deep_verify: false to RMT::Mirror' do
+          expect { command }.to output(/Mirroring complete/).to_stdout
+          expect(RMT::Mirror).to have_received(:new).with(hash_including(deep_verify: false)).at_least(:once)
         end
       end
     end

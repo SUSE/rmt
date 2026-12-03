@@ -3,6 +3,7 @@ Wed Sep 30 15:20:26 UTC 2026 - Fergal Mc Carthy <fmccarthy@suse.com>
 
 - Version 3.3 (unreleased)
   * Add --[no-]revalidate option to rmt-cli mirror to override mirroring.revalidate_repodata (jsc#SCC-567)
+  * Add CLI support for package checksum verification to rmt-cli mirror (--verify-checksums)
   * Avoid profiles related registration and keepalive failures (jsc#SCC-822)
   * update rmt-server to build for openSUSE Factory (jsc#SCC-848)
   * Update to crass 1.0.8 (bsc#1288621)

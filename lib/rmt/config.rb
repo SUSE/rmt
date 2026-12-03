@@ -48,6 +48,12 @@ module RMT::Config
       ActiveModel::Type::Boolean.new.cast(Settings.mirroring.revalidate_repodata)
     end
 
+    # This method checks whether to compute and verify cryptographic checksums
+    # of all local package files against metadata (default=false)
+    def verify_checksums?
+      ActiveModel::Type::Boolean.new.cast(Settings.try(:mirroring).try(:verify_checksums)) || false
+    end
+
     def mirror_src_files?
       ActiveModel::Type::Boolean.new.cast(Settings.try(:mirroring).try(:mirror_src))
     end

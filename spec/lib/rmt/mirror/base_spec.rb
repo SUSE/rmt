@@ -407,4 +407,22 @@ describe RMT::Mirror::Base do
       expect(instance.revalidate_repodata?).to be true
     end
   end
+
+  describe '#deep_verify' do
+    it 'defaults to RMT::Config.verify_checksums? when not specified' do
+      allow(RMT::Config).to receive(:verify_checksums?).and_return(false)
+      expect(base.deep_verify).to be false
+
+      allow(RMT::Config).to receive(:verify_checksums?).and_return(true)
+      expect(base.deep_verify).to be true
+    end
+
+    it 'returns explicit value when passed in constructor' do
+      instance = described_class.new(**mirror_configuration, deep_verify: false)
+      expect(instance.deep_verify).to be false
+
+      instance = described_class.new(**mirror_configuration, deep_verify: true)
+      expect(instance.deep_verify).to be true
+    end
+  end
 end
