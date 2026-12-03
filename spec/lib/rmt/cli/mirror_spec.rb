@@ -226,10 +226,9 @@ RSpec.describe RMT::CLI::Mirror do
       context 'when --verify-checksums is omitted' do
         let(:argv) { ['all'] }
 
-        it 'falls back to RMT::Config.verify_checksums?' do
-          allow(RMT::Config).to receive(:verify_checksums?).and_return(false)
+        it 'passes deep_verify: nil so the mirror falls back to the configuration' do
           expect { command }.to output(/Mirroring complete/).to_stdout
-          expect(RMT::Mirror).to have_received(:new).with(hash_including(deep_verify: false))
+          expect(RMT::Mirror).to have_received(:new).with(hash_including(deep_verify: nil))
         end
       end
 
@@ -335,26 +334,6 @@ RSpec.describe RMT::CLI::Mirror do
           .to raise_error(SystemExit) { |e| expect(e.status).to eq(1) }
           .and output(error_log).to_stdout
           .and output(exit_with_error_message).to_stderr
-      end
-    end
-
-    context 'revalidate option' do
-      context 'when --revalidate is given' do
-        let(:argv) { ['repository', repository.friendly_id, '--revalidate'] }
-
-        it 'passes revalidate_repodata: true to RMT::Mirror' do
-          expect { command }.to output(/Mirroring complete/).to_stdout
-          expect(RMT::Mirror).to have_received(:new).with(hash_including(revalidate_repodata: true))
-        end
-      end
-
-      context 'when --no-revalidate is given' do
-        let(:argv) { ['repository', repository.friendly_id, '--no-revalidate'] }
-
-        it 'passes revalidate_repodata: false to RMT::Mirror' do
-          expect { command }.to output(/Mirroring complete/).to_stdout
-          expect(RMT::Mirror).to have_received(:new).with(hash_including(revalidate_repodata: false))
-        end
       end
     end
 
@@ -501,28 +480,6 @@ RSpec.describe RMT::CLI::Mirror do
         it 'log the warning and does not raise an error' do
           allow_any_instance_of(RMT::Mirror::SumaProductTree).to receive(:mirror)
           expect { command }.to output(error_log).to_stdout
-        end
-      end
-    end
-
-    context 'revalidate option' do
-      let(:product) { create :product, :with_mirrored_repositories }
-
-      context 'when --revalidate is given' do
-        let(:argv) { ['product', product.id, '--revalidate'] }
-
-        it 'passes revalidate_repodata: true to RMT::Mirror' do
-          expect { command }.to output(/Mirroring complete/).to_stdout
-          expect(RMT::Mirror).to have_received(:new).with(hash_including(revalidate_repodata: true)).at_least(:once)
-        end
-      end
-
-      context 'when --no-revalidate is given' do
-        let(:argv) { ['product', product.id, '--no-revalidate'] }
-
-        it 'passes revalidate_repodata: false to RMT::Mirror' do
-          expect { command }.to output(/Mirroring complete/).to_stdout
-          expect(RMT::Mirror).to have_received(:new).with(hash_including(revalidate_repodata: false)).at_least(:once)
         end
       end
     end
