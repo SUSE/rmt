@@ -27,16 +27,23 @@ class RMT::Mirror::Repomd < RMT::Mirror::Base
     key_file = file_reference('repodata/repomd.xml.key', to: temp(:metadata))
     check_signature(key_file: key_file, signature_file: signature_file, metadata_file: repomd_xml)
 
+    if revalidate_repodata?
+      @logger.debug _('Repodata revalidation enabled: checking all repodata files')
+    else
+      @logger.debug _('Repodata revalidation disabled: checking only updated repodata files')
+    end
+
     updated_metadata_files = RepomdParser::RepomdXmlParser.new.parse_file(repomd_xml.local_path)
       .map do |reference|
         ref = RMT::Mirror::FileReference.build_from_metadata(reference, base_dir: temp(:metadata), base_url: repomd_xml.base_url, cache_dir: repository_path)
         # only enqueue repodata file for download when it has an updated checksum, else copy from cache
         if metadata_updated?(ref)
           enqueue ref
+          ref
         else
           FileUtils.cp(ref.cache_path, File.join(temp(:metadata), ref.relative_path))
+          revalidate_repodata? ? ref : nil
         end
-        (RMT::Config.revalidate_repodata? || metadata_updated?(ref)) ? ref : nil
       end.compact
 
     download_enqueued

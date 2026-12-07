@@ -143,7 +143,8 @@ RSpec.describe RMT::CLI::Mirror do
             logger: anything,
             mirroring_base_dir: anything,
             mirror_sources: anything,
-            is_airgapped: anything
+            is_airgapped: anything,
+            revalidate_repodata: anything
           ).and_return(mirror_repo)
 
           allow(RMT::Mirror).to receive(:new).with(
@@ -151,7 +152,8 @@ RSpec.describe RMT::CLI::Mirror do
             logger: anything,
             mirroring_base_dir: anything,
             mirror_sources: anything,
-            is_airgapped: anything
+            is_airgapped: anything,
+            revalidate_repodata: anything
           ).and_return(mirror_add_repo)
         end
 
@@ -167,6 +169,35 @@ RSpec.describe RMT::CLI::Mirror do
             .to raise_error(SystemExit) { |e| expect(e.status).to eq(1) }
             .and output(error_log).to_stdout
             .and output(exit_with_error_message).to_stderr
+        end
+      end
+    end
+
+    context 'revalidate option' do
+      context 'when --revalidate is given' do
+        let(:argv) { ['all', '--revalidate'] }
+
+        it 'passes revalidate_repodata: true to RMT::Mirror' do
+          expect { command }.to output(/Mirroring complete/).to_stdout
+          expect(RMT::Mirror).to have_received(:new).with(hash_including(revalidate_repodata: true))
+        end
+      end
+
+      context 'when --no-revalidate is given' do
+        let(:argv) { ['all', '--no-revalidate'] }
+
+        it 'passes revalidate_repodata: false to RMT::Mirror' do
+          expect { command }.to output(/Mirroring complete/).to_stdout
+          expect(RMT::Mirror).to have_received(:new).with(hash_including(revalidate_repodata: false))
+        end
+      end
+
+      context 'when --revalidate is omitted' do
+        let(:argv) { ['all'] }
+
+        it 'passes revalidate_repodata: nil so the mirror falls back to the configuration' do
+          expect { command }.to output(/Mirroring complete/).to_stdout
+          expect(RMT::Mirror).to have_received(:new).with(hash_including(revalidate_repodata: nil))
         end
       end
     end

@@ -49,9 +49,11 @@ class RMT::Mirror::Debian < RMT::Mirror::Base
     download_enqueued(continue_on_error: true)
 
     # If revalidate_repodata is turned off, only return changed metadata files
-    if RMT::Config.revalidate_repodata?
+    if revalidate_repodata?
+      @logger.debug _('Debian metadata revalidation enabled: checking all metadata files')
       metadata_refs
     else
+      @logger.debug _('Debian metadata revalidation disabled: checking only updated metadata files')
       metadata_refs.select { |m| metadata_updated?(m) }
     end
   end

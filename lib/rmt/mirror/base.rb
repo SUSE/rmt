@@ -4,12 +4,13 @@ class RMT::Mirror::Base
 
   attr_reader :logger, :repository
 
-  def initialize(repository:, logger:, mirroring_base_dir: RMT::DEFAULT_MIRROR_DIR, mirror_sources: false, is_airgapped: false)
+  def initialize(repository:, logger:, mirroring_base_dir: RMT::DEFAULT_MIRROR_DIR, mirror_sources: false, is_airgapped: false, revalidate_repodata: nil)
     @repository = repository
     @mirroring_base_dir = mirroring_base_dir
     @logger = logger
     @mirror_sources = mirror_sources
     @is_airgapped = is_airgapped
+    @revalidate_repodata = revalidate_repodata
     @deep_verify = false
 
     # don't save files for deduplication when in offline mode
@@ -172,5 +173,9 @@ class RMT::Mirror::Base
     local_path = ref.cache_path
     !File.exist?(local_path) || !ref.checksum_type ||
           !RMT::ChecksumVerifier.match_checksum?(ref.checksum_type, ref.checksum, local_path)
+  end
+
+  def revalidate_repodata?
+    @revalidate_repodata.nil? ? RMT::Config.revalidate_repodata? : @revalidate_repodata
   end
 end
