@@ -1,5 +1,9 @@
 class RMT::CLI::Mirror < RMT::CLI::Base
   class_option :do_not_raise_unpublished, desc: _('Do not fail the command if product is in alpha or beta stage'), type: :boolean, required: false
+  class_option :revalidate,
+               desc: _('Check all repodata files (--no-revalidate: only changed ones). Overrides mirroring.revalidate_repodata in /etc/rmt.conf'),
+               type: :boolean,
+               required: false
 
   # mirroring shares the rmt-cli lock with sync, which writes the same repositories rows
   # Both run off timers with a nine hour randomised delay, so they overlap routinely,
@@ -178,7 +182,8 @@ class RMT::CLI::Mirror < RMT::CLI::Base
         logger: logger,
         mirroring_base_dir: RMT::DEFAULT_MIRROR_DIR,
         mirror_sources: RMT::Config.mirror_src_files?,
-        is_airgapped: false
+        is_airgapped: false,
+        revalidate_repodata: options[:revalidate]
       }
 
       files_count, files_size = RMT::Mirror.new(**configuration).mirror_now
