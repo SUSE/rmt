@@ -150,9 +150,16 @@ You can install and run this wizard like this:
 
     `rmt-cli repos disable 2526 3263`
 
-  * `rmt-cli mirror`:
+  * `rmt-cli mirror [--[no-]revalidate]`:
     In its default configuration, RMT mirrors its enabled product repositories automatically once every night.
     This command starts this mirroring process manually. Changes made to repository mirroring settings while mirroring is in progress are respected by the mirroring process.
+
+    Subcommands:
+    * `rmt-cli mirror repository <ids...> [--[no-]revalidate]`
+    * `rmt-cli mirror product <ids...> [--[no-]revalidate]`
+
+    Options:
+    * `--revalidate` / `--no-revalidate`: Override the `mirroring.revalidate_repodata` setting from `/etc/rmt.conf` for this run.
 
 When all enabled repositories are fully mirrored, you can register your client systems against RMT by running `SUSEConnect --url https://<RMT hostname>` on the client machine.
 After successful registration the repositories from RMT will be used by `zypper` on the client machine.
@@ -266,7 +273,7 @@ The `mirroring` section lets you adjust mirroring behavior.
   * `mirroring.mirror_src`:
     Whether to mirror source (arch = `src`) RPM packages or not.
   * `mirroring.revalidate_repodata`:
-    Whether to re-validate repodata content and packages when the repodata did not change. Defaults to `true` if absent.
+    Whether to re-validate repodata content and packages when the repodata did not change. Defaults to `true` if absent. Can be overridden on the command line using `rmt-cli mirror --[no-]revalidate`.
   * `mirroring.dedup_method`:
     Whether to deduplicate files by a hardlink or copy. Possible values are:
     `hardlink`, `copy`
