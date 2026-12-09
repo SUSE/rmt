@@ -51,6 +51,14 @@
     group: root
   when: not ansible_check_mode
 
+# Without iproute2, Ansible cannot find the default IPv4 address and the default SAN list has no IP entry
+- name: Warn when no IP address is added to the server certificate
+  ansible.builtin.debug:
+    msg: "No default IPv4 address found (is iproute2 installed?). Clients must reach RMT by hostname over HTTPS, or set rmt_ssl_subject_alt_names."
+  when:
+    - ansible_default_ipv4.address is not defined
+    - rmt_ssl_subject_alt_names | select('match', 'IP:') | list | length == 0
+
 - name: Generate RMT server certificate signing request
   community.crypto.openssl_csr:
     path: /etc/rmt/ssl/rmt-server.csr

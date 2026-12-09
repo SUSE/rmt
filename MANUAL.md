@@ -307,7 +307,11 @@ The CA certificate signs the server certificate.
 nginx uses the certificate and the private key for HTTPS.
 nginx also makes the CA certificate available at `https://<RMT hostname>/rmt.crt`.
 The server certificate is valid for the hostname, the fully qualified domain name and the main IPv4 address of the server.
+Ansible finds the main IPv4 address with the `ip` command from the `iproute2` package.
+If `iproute2` is not installed, the certificate has no IP address and the playbook shows a warning.
 To use other names, set the `rmt_ssl_subject_alt_names` variable in `group_vars/all.yml`, for example `["DNS:rmt.example.org", "IP:192.0.2.10"]`.
+Use this variable also for the addresses of other network interfaces and for IPv6 addresses, for example `"IP:2001:db8::10"`.
+The variable replaces the default list, so include all names and addresses that clients use.
 Client machines must trust the RMT certificate before they can register.
 
 To register a client system on the command line, use the `rmt-client-setup` script.
