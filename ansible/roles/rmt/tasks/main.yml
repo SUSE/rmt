@@ -92,3 +92,16 @@
     name: rmt-server
     state: started
     enabled: true
+
+# Enable the timers, not the services. The services have
+# WantedBy=multi-user.target and would run a full sync on every boot.
+- name: Ensure RMT timers are started and enabled
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop:
+    - rmt-server-sync.timer
+    - rmt-server-mirror.timer
+    - rmt-server-systems-scc-sync.timer
+    - rmt-uptime-cleanup.timer

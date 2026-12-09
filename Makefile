@@ -349,7 +349,8 @@ ci-ansible-test: ci-build-rpms ## Install RPMs, run the Ansible playbook twice a
 	@echo "==> Testing services, certificates and nginx..."
 	docker exec $(CI_CONTAINER) bash -c '\
 		set -eo pipefail; \
-		systemctl is-active mariadb nginx rmt-server; \
+		systemctl is-active mariadb nginx rmt-server rmt-server-sync.timer rmt-server-mirror.timer rmt-server-systems-scc-sync.timer rmt-uptime-cleanup.timer; \
+		systemctl is-enabled rmt-server-sync.timer rmt-server-mirror.timer rmt-server-systems-scc-sync.timer rmt-uptime-cleanup.timer; \
 		openssl verify -CAfile /etc/rmt/ssl/rmt-ca.crt /etc/rmt/ssl/rmt-server.crt; \
 		openssl x509 -in /etc/rmt/ssl/rmt-server.crt -noout -ext subjectAltName; \
 		curl -fsS -o /dev/null http://localhost/tools/rmt-client-setup; \

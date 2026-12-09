@@ -15,6 +15,12 @@ Before you use `rmt-cli` for the first time, you must finish the initial setup o
 On SUSE Linux Enterprise 16, you do the initial setup with the Ansible playbook from the `ansible-rmt-server` package.
 The playbook installs MariaDB and nginx and creates the RMT database.
 It also creates the SSL certificates, writes `/etc/rmt.conf` and starts the RMT services.
+It starts and enables these systemd timers:
+
+  * `rmt-server-sync.timer` gets the product and repository data from SCC once a day.
+  * `rmt-server-mirror.timer` mirrors the enabled repositories once a day.
+  * `rmt-server-systems-scc-sync.timer` forwards the registered systems to SCC once a day.
+  * `rmt-uptime-cleanup.timer` removes old uptime data once a week.
 
 Do these steps as root on the RMT server:
 
