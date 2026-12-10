@@ -406,6 +406,11 @@ describe RMT::Mirror::Base do
       instance = described_class.new(**mirror_configuration, revalidate_repodata: true)
       expect(instance.revalidate_repodata?).to be true
     end
+
+    it 'is forced on by deep_verify even when revalidation is disabled' do
+      instance = described_class.new(**mirror_configuration, revalidate_repodata: false, deep_verify: true)
+      expect(instance.revalidate_repodata?).to be true
+    end
   end
 
   describe '#deep_verify' do

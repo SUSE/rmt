@@ -177,7 +177,7 @@ class RMT::Mirror::Base
   end
 
   def revalidate_repodata?
-    @revalidate_repodata.nil? ? RMT::Config.revalidate_repodata? : @revalidate_repodata
+    deep_verify || (@revalidate_repodata.nil? ? RMT::Config.revalidate_repodata? : @revalidate_repodata)
   end
 
   def deep_verify
