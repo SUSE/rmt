@@ -24,6 +24,55 @@ RSpec.describe RMT::CLI::Mirror do
     allow(mirror).to receive(:mirror_now)
   end
 
+  shared_examples 'a command with checksum verification' do
+    # needs target_args, for example ['all']
+    def new_called_with(**args)
+      expect(RMT::Mirror).to have_received(:new).with(hash_including(**args)).at_least(:once)
+    end
+
+    context 'when --verify-checksums is given' do
+      let(:argv) { target_args + ['--verify-checksums'] }
+
+      it 'passes deep_verify: true and revalidate_repodata: true to RMT::Mirror' do
+        expect { command }.to output(/Mirroring complete/).to_stdout
+        new_called_with(deep_verify: true, revalidate_repodata: true)
+      end
+    end
+
+    context 'when --no-verify-checksums is given' do
+      let(:argv) { target_args + ['--no-verify-checksums'] }
+
+      it 'passes deep_verify: false to RMT::Mirror' do
+        expect { command }.to output(/Mirroring complete/).to_stdout
+        new_called_with(deep_verify: false)
+      end
+    end
+
+    context 'when the configuration enables verification' do
+      before { allow(RMT::Config).to receive(:verify_checksums?).and_return(true) }
+
+      it 'passes the configured value to RMT::Mirror' do
+        expect { described_class.start(target_args) }.to output(/Mirroring complete/).to_stdout
+        new_called_with(deep_verify: true, revalidate_repodata: true)
+      end
+
+      it 'does not fail with --no-revalidate' do
+        expect { described_class.start(target_args + ['--no-revalidate']) }.to output(/Mirroring complete/).to_stdout
+        new_called_with(deep_verify: true, revalidate_repodata: true)
+      end
+    end
+
+    context 'when combined with --no-revalidate' do
+      let(:argv) { target_args + ['--verify-checksums', '--no-revalidate'] }
+
+      it 'raises an error about incompatible options' do
+        expect { command }
+          .to raise_error(SystemExit) { |e| expect(e.status).to eq(1) }
+          .and output("Cannot combine --no-revalidate with --verify-checksums because checksum verification requires repodata revalidation.\n").to_stderr
+      end
+    end
+  end
+
   describe '#all' do
     let(:argv) { ['all'] }
 
@@ -204,43 +253,8 @@ RSpec.describe RMT::CLI::Mirror do
       end
     end
 
-    context 'verify_checksums option' do
-      context 'when --verify-checksums is given' do
-        let(:argv) { ['all', '--verify-checksums'] }
-
-        it 'passes deep_verify: true and revalidate_repodata: true to RMT::Mirror' do
-          expect { command }.to output(/Mirroring complete/).to_stdout
-          expect(RMT::Mirror).to have_received(:new).with(hash_including(deep_verify: true, revalidate_repodata: true))
-        end
-      end
-
-      context 'when --no-verify-checksums is given' do
-        let(:argv) { ['all', '--no-verify-checksums'] }
-
-        it 'passes deep_verify: false to RMT::Mirror' do
-          expect { command }.to output(/Mirroring complete/).to_stdout
-          expect(RMT::Mirror).to have_received(:new).with(hash_including(deep_verify: false))
-        end
-      end
-
-      context 'when --verify-checksums is omitted' do
-        let(:argv) { ['all'] }
-
-        it 'passes deep_verify: nil so the mirror falls back to the configuration' do
-          expect { command }.to output(/Mirroring complete/).to_stdout
-          expect(RMT::Mirror).to have_received(:new).with(hash_including(deep_verify: nil))
-        end
-      end
-
-      context 'when combined with --no-revalidate' do
-        let(:argv) { ['all', '--verify-checksums', '--no-revalidate'] }
-
-        it 'raises an error about incompatible options' do
-          expect { command }
-            .to raise_error(SystemExit) { |e| expect(e.status).to eq(1) }
-            .and output("Cannot combine --no-revalidate with --verify-checksums because checksum verification requires repodata revalidation.\n").to_stderr
-        end
-      end
+    it_behaves_like 'a command with checksum verification' do
+      let(:target_args) { ['all'] }
     end
   end
 
@@ -337,24 +351,8 @@ RSpec.describe RMT::CLI::Mirror do
       end
     end
 
-    context 'verify_checksums option' do
-      context 'when --verify-checksums is given' do
-        let(:argv) { ['repository', repository.friendly_id, '--verify-checksums'] }
-
-        it 'passes deep_verify: true and revalidate_repodata: true to RMT::Mirror' do
-          expect { command }.to output(/Mirroring complete/).to_stdout
-          expect(RMT::Mirror).to have_received(:new).with(hash_including(deep_verify: true, revalidate_repodata: true))
-        end
-      end
-
-      context 'when --no-verify-checksums is given' do
-        let(:argv) { ['repository', repository.friendly_id, '--no-verify-checksums'] }
-
-        it 'passes deep_verify: false to RMT::Mirror' do
-          expect { command }.to output(/Mirroring complete/).to_stdout
-          expect(RMT::Mirror).to have_received(:new).with(hash_including(deep_verify: false))
-        end
-      end
+    it_behaves_like 'a command with checksum verification' do
+      let(:target_args) { ['repository', repository.friendly_id] }
     end
   end
 
@@ -484,26 +482,9 @@ RSpec.describe RMT::CLI::Mirror do
       end
     end
 
-    context 'verify_checksums option' do
+    it_behaves_like 'a command with checksum verification' do
       let(:product) { create :product, :with_mirrored_repositories }
-
-      context 'when --verify-checksums is given' do
-        let(:argv) { ['product', product.id, '--verify-checksums'] }
-
-        it 'passes deep_verify: true and revalidate_repodata: true to RMT::Mirror' do
-          expect { command }.to output(/Mirroring complete/).to_stdout
-          expect(RMT::Mirror).to have_received(:new).with(hash_including(deep_verify: true, revalidate_repodata: true)).at_least(:once)
-        end
-      end
-
-      context 'when --no-verify-checksums is given' do
-        let(:argv) { ['product', product.id, '--no-verify-checksums'] }
-
-        it 'passes deep_verify: false to RMT::Mirror' do
-          expect { command }.to output(/Mirroring complete/).to_stdout
-          expect(RMT::Mirror).to have_received(:new).with(hash_including(deep_verify: false)).at_least(:once)
-        end
-      end
+      let(:target_args) { ['product', product.id] }
     end
   end
 end

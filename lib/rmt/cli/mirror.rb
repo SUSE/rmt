@@ -16,7 +16,7 @@ class RMT::CLI::Mirror < RMT::CLI::Base
 
   desc 'all', _('Mirror all enabled repositories')
   def all
-    revalidate_repodata_value
+    announce_verification
     RMT::Lockfile.lock(timeout: LOCK_TIMEOUT) do
       downloaded_files_count = 0
       downloaded_files_size = 0
@@ -60,7 +60,7 @@ class RMT::CLI::Mirror < RMT::CLI::Base
 
   desc 'repository IDS', _('Mirror enabled repositories with given repository IDs')
   def repository(*ids)
-    revalidate_repodata_value
+    announce_verification
     RMT::Lockfile.lock(timeout: LOCK_TIMEOUT) do
       start_time = Time.current
 
@@ -87,7 +87,7 @@ class RMT::CLI::Mirror < RMT::CLI::Base
 
   desc 'product IDS', _('Mirror enabled repositories for a product with given product IDs')
   def product(*targets)
-    revalidate_repodata_value
+    announce_verification
     RMT::Lockfile.lock(timeout: LOCK_TIMEOUT) do
       start_time = Time.current
 
@@ -173,10 +173,7 @@ class RMT::CLI::Mirror < RMT::CLI::Base
     downloaded_files_count = 0
     downloaded_files_size = 0
 
-    if verify_checksums_value
-      logger.warn(_('Package checksum verification enabled: computing cryptographic hashes for all local packages. This will increase disk I/O.'))
-    end
-
+    revalidate = revalidate_repodata_value
     repos.compact.each do |repo|
       unless repo.mirroring_enabled
         errors << (_('Mirroring of repository with ID %{repo_id} is not enabled') % { repo_id: repo.friendly_id })
@@ -194,8 +191,8 @@ class RMT::CLI::Mirror < RMT::CLI::Base
         mirroring_base_dir: RMT::DEFAULT_MIRROR_DIR,
         mirror_sources: RMT::Config.mirror_src_files?,
         is_airgapped: false,
-        revalidate_repodata: revalidate_repodata_value,
-        deep_verify: options[:verify_checksums]
+        revalidate_repodata: revalidate,
+        deep_verify: verify_checksums_value
       }
 
       files_count, files_size = RMT::Mirror.new(**configuration).mirror_now
@@ -245,8 +242,15 @@ class RMT::CLI::Mirror < RMT::CLI::Base
     options[:verify_checksums].nil? ? RMT::Config.verify_checksums? : options[:verify_checksums]
   end
 
+  def announce_verification
+    revalidate_repodata_value
+    return unless verify_checksums_value
+
+    logger.info(_('Package checksum verification enabled: computing cryptographic hashes for all local packages. This will increase disk I/O.'))
+  end
+
   def revalidate_repodata_value
-    if verify_checksums_value && options[:revalidate] == false
+    if options[:verify_checksums] && options[:revalidate] == false
       raise RMT::CLI::Error.new(
         _('Cannot combine --no-revalidate with --verify-checksums because checksum verification requires repodata revalidation.')
       )
