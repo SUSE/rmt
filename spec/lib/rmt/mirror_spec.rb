@@ -10,7 +10,8 @@ RSpec.describe RMT::Mirror do
                         mirroring_base_dir: mirroring_base_dir,
                         logger: nil,
                         mirror_sources: false,
-                        is_airgapped: false)
+                        is_airgapped: false,
+                        revalidate_repodata: false)
   end
 
   before do
@@ -134,6 +135,7 @@ RSpec.describe RMT::Mirror do
       it 'creates a repomd mirror instance and calls mirror' do
         expect(repomd_mirror).to receive(:mirror)
         mirror.mirror_now
+        expect(RMT::Mirror::Repomd).to have_received(:new).with(hash_including(revalidate_repodata: false))
       end
     end
 
@@ -148,6 +150,7 @@ RSpec.describe RMT::Mirror do
       it 'creates a debian mirror instance and calls mirror' do
         expect(debian_mirror).to receive(:mirror)
         mirror.mirror_now
+        expect(RMT::Mirror::Debian).to have_received(:new).with(hash_including(revalidate_repodata: false))
       end
     end
 
