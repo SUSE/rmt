@@ -1,4 +1,5 @@
 require 'json'
+require 'yaml'
 
 describe 'Ansible deployment' do
   before(:all) do
@@ -78,6 +79,21 @@ describe 'Ansible deployment' do
 
     it 'has meta file' do
       expect(File.exist?('/usr/share/ansible/rmt/roles/rmt/meta/main.yml')).to be true
+    end
+
+    # bsc#1286105: the timer presets are disabled on SLE 16, so the role must enable them.
+    # `make ci-ansible-test` checks that the timers are active after a real playbook run.
+    it 'starts and enables the RMT timers' do
+      task = YAML.load_file('/usr/share/ansible/rmt/roles/rmt/tasks/main.yml')
+                 .find { |t| t['name'] == 'Ensure RMT timers are started and enabled' }
+
+      expect(task['ansible.builtin.systemd']).to include('state' => 'started', 'enabled' => true)
+      expect(task['loop']).to contain_exactly(
+        'rmt-server-sync.timer',
+        'rmt-server-mirror.timer',
+        'rmt-server-systems-scc-sync.timer',
+        'rmt-uptime-cleanup.timer'
+      )
     end
   end
 
