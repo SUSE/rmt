@@ -1,11 +1,11 @@
 class RMT::CLI::Mirror < RMT::CLI::Base
   class_option :do_not_raise_unpublished, desc: _('Do not fail the command if product is in alpha or beta stage'), type: :boolean, required: false
   class_option :revalidate,
-               desc: _('Check all repodata files (--no-revalidate: only changed ones). Overrides mirroring.revalidate_repodata in /etc/rmt.conf'),
+               desc: _('Check all package files, even if repodata did not change (--no-revalidate: only changed). Overrides mirroring.revalidate_repodata'),
                type: :boolean,
                required: false
   class_option :verify_checksums,
-               desc: _('Verify cryptographic checksums of all packages on disk'),
+               desc: _('Also compare SHA256 checksums of local packages, not only file sizes. Implies --revalidate. Overrides mirroring.verify_checksums'),
                type: :boolean,
                required: false
 
