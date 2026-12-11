@@ -47,6 +47,7 @@ class RMT::Mirror::FileReference
   end
 
   def cache_timestamp
-    File.mtime(cache_path).utc if cache_path && File.exist?(cache_path)
+    # A zero-byte cached file is corrupt, so report no timestamp to force a re-download
+    File.mtime(cache_path).utc if cache_path && File.exist?(cache_path) && !File.zero?(cache_path)
   end
 end

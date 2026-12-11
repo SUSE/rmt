@@ -46,14 +46,24 @@ RSpec.describe RMT::Mirror::FileReference do
       before do
         absolute_path = File.join(cache_dir, relative_path)
         FileUtils.mkpath(File.dirname(absolute_path))
+        File.write(absolute_path, content)
         FileUtils.touch(absolute_path, mtime: timestamp)
       end
 
       let(:cache_dir) { tmp_dir }
+      let(:content) { 'data' }
       let(:timestamp) { Time.parse('Fri, 18 Sep 2020 18:13:57 GMT').utc }
 
       it "returns the file's mtime" do
         expect(file_reference.cache_timestamp).to eq(timestamp)
+      end
+
+      context 'when the cached file has zero bytes' do
+        let(:content) { '' }
+
+        it 'returns nil so the file is downloaded again' do
+          expect(file_reference.cache_timestamp).to be_nil
+        end
       end
     end
 
