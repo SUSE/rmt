@@ -19,6 +19,7 @@ class RMT::Mirror::Base
     @downloader.auth_token = @repository.auth_token if @repository.auth_token.present?
 
     @temp_dirs = {}
+    @temp_dir_parents = {}
     @enqueued = []
   end
 
@@ -95,6 +96,7 @@ class RMT::Mirror::Base
 
   def create_temp_dir(name)
     temp_dirs[name] = repository_path(".tmp_#{name}")
+    remember_parent_state(temp_dirs[name])
     FileUtils.mkpath(temp_dirs[name])
   rescue StandardError => e
     raise RMT::Mirror::Exception.new(_('Could not create a temporary directory: %{error}') % { error: e.message })
@@ -112,8 +114,27 @@ class RMT::Mirror::Base
   def cleanup_temp_dirs
     @temp_dirs.values.each do |temp_dir|
       FileUtils.remove_entry(temp_dir, force: true)
+      restore_parent_mtime(temp_dir)
     end
     @temp_dirs = {}
+    @temp_dir_parents = {}
+  end
+
+  # Creating and removing a temp dir changes the mtime of its parent. Remember the parent
+  # state, so the mtime can be restored when nothing else changed in it.
+  def remember_parent_state(temp_dir)
+    parent = File.dirname(temp_dir)
+    @temp_dir_parents[temp_dir] = [File.mtime(parent), Dir.children(parent).sort] if Dir.exist?(parent)
+  end
+
+  def identical_file?(file, local)
+    File.file?(local) && FileUtils.compare_file(file, local)
+  end
+
+  def restore_parent_mtime(temp_dir)
+    mtime, children = @temp_dir_parents[temp_dir]
+    parent = File.dirname(temp_dir)
+    File.utime(File.atime(parent), mtime, parent) if mtime && Dir.children(parent).sort == children
   end
 
   def enqueue(refs)

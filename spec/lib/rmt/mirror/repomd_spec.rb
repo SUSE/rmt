@@ -57,6 +57,19 @@ RSpec.describe RMT::Mirror::Repomd do
       repomd.mirror_implementation
     end
 
+    context 'when the metadata did not change' do
+      it 'does not move the metadata files' do
+        allow(repomd).to receive(:create_repository_path)
+        allow(repomd).to receive(:create_temp_dir)
+        allow(licenses).to receive(:mirror)
+        allow(repomd).to receive(:mirror_metadata) { repomd.instance_variable_set(:@metadata_unchanged, true) }
+        allow(repomd).to receive(:mirror_packages)
+        expect(repomd).not_to receive(:move_files)
+
+        repomd.mirror_implementation
+      end
+    end
+
     context 'non-product repositories' do
       let(:repository_url) { 'https://updates.suse.com/sample/repository/15.4/update' }
 
@@ -109,6 +122,28 @@ RSpec.describe RMT::Mirror::Repomd do
 
       metadatas = repomd.mirror_metadata
       expect(metadatas.count).to eq(4)
+    end
+
+    context 'when the local repomd.xml is identical' do
+      before do
+        allow(repomd).to receive(:download_cached!).and_return(repomd_ref)
+        allow(repomd).to receive(:check_signature)
+        allow(repomd).to receive(:download_enqueued)
+        allow(FileUtils).to receive(:cp)
+        allow(repomd).to receive(:identical_file?).and_return(true)
+      end
+
+      it 'flags the metadata as unchanged if no file needs a download' do
+        allow(repomd).to receive(:metadata_updated?).and_return(false)
+        repomd.mirror_metadata
+        expect(repomd.instance_variable_get(:@metadata_unchanged)).to be(true)
+      end
+
+      it 'does not flag the metadata as unchanged if a file needs a download' do
+        allow(repomd).to receive(:metadata_updated?).and_return(true)
+        repomd.mirror_metadata
+        expect(repomd.instance_variable_get(:@metadata_unchanged)).to be(false)
+      end
     end
 
     it 'does not enqueue unchanged repodata files' do

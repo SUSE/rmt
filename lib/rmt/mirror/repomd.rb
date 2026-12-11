@@ -14,6 +14,9 @@ class RMT::Mirror::Repomd < RMT::Mirror::Base
     updated_metadata_files = mirror_metadata
     mirror_packages(updated_metadata_files)
 
+    # Leave repodata untouched when nothing changed, so file mtimes stay stable
+    return if @metadata_unchanged
+
     glob_metadata = File.join(temp(:metadata), 'repodata', '*')
     move_files(glob: glob_metadata, destination: repository_path('repodata'), clean_before: true)
   end
@@ -33,6 +36,8 @@ class RMT::Mirror::Repomd < RMT::Mirror::Base
       @logger.debug _('Repodata revalidation disabled: checking only updated repodata files')
     end
 
+    repomd_identical = identical_file?(repomd_xml.local_path, repository_path('repodata', 'repomd.xml'))
+
     updated_metadata_files = RepomdParser::RepomdXmlParser.new.parse_file(repomd_xml.local_path)
       .map do |reference|
         ref = RMT::Mirror::FileReference.build_from_metadata(reference, base_dir: temp(:metadata), base_url: repomd_xml.base_url, cache_dir: repository_path)
@@ -46,6 +51,7 @@ class RMT::Mirror::Repomd < RMT::Mirror::Base
         end
       end.compact
 
+    @metadata_unchanged = repomd_identical && enqueued.empty?
     download_enqueued
     updated_metadata_files
   rescue StandardError => e
