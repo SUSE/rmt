@@ -4,13 +4,14 @@ class RMT::Mirror
 
   attr_reader :logger, :mirroring_base_dir, :mirror_sources, :is_airgapped, :repository
 
-  def initialize(repository:, mirroring_base_dir:, logger:, mirror_sources: false, is_airgapped: false, revalidate_repodata: nil)
+  def initialize(repository:, mirroring_base_dir:, logger:, mirror_sources: false, is_airgapped: false, revalidate_repodata: nil, deep_verify: nil)
     @repository = repository
     @logger = logger
     @mirroring_base_dir = mirroring_base_dir
     @mirror_sources = mirror_sources
     @is_airgapped = is_airgapped
     @revalidate_repodata = revalidate_repodata
+    @deep_verify = deep_verify
   end
 
   def mirror_now
@@ -19,7 +20,8 @@ class RMT::Mirror
                       mirroring_base_dir: mirroring_base_dir,
                       mirror_sources: mirror_sources,
                       is_airgapped: is_airgapped,
-                      revalidate_repodata: @revalidate_repodata }
+                      revalidate_repodata: @revalidate_repodata,
+                      deep_verify: @deep_verify }
 
     instance = repository_mirror_class.new(**configuration)
     instance.mirror
