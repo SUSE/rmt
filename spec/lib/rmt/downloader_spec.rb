@@ -230,6 +230,36 @@ RSpec.describe RMT::Downloader do
         it('has correct content') { expect(File.read(downloaded_file.local_path)).to eq(cached_content) }
       end
 
+      context 'a cached file is corrupt but its mtime matches' do
+        let(:last_modified_header) { 'Mon, 01 Jan 2018 10:10:00 GMT' }
+
+        before do
+          stub_request(:head, 'http://example.com/repomd.xml')
+            .to_return(status: 200, headers: { 'Last-Modified': last_modified_header })
+          stub_request(:get, 'http://example.com/repomd.xml')
+            .with(headers: headers)
+            .to_return(status: 200, body: fresh_content, headers: {})
+        end
+
+        def write_cache(content)
+          File.write(repomd_xml_file.cache_path, content)
+          File.utime(time, time, repomd_xml_file.cache_path)
+        end
+
+        it 'downloads a zero-byte file without a HEAD request' do
+          write_cache('')
+          expect(File.read(downloaded_file.local_path)).to eq(fresh_content)
+          expect(a_request(:head, 'http://example.com/repomd.xml')).not_to have_been_made
+        end
+
+        it 'downloads a truncated file without a HEAD request' do
+          repomd_xml_file.size = fresh_content.bytesize
+          write_cache('fresh')
+          expect(File.read(downloaded_file.local_path)).to eq(fresh_content)
+          expect(a_request(:head, 'http://example.com/repomd.xml')).not_to have_been_made
+        end
+      end
+
       context 'a file exists in cache and is modified' do
         before do
           File.write(repomd_xml_file.cache_path, cached_content)
@@ -487,7 +517,7 @@ RSpec.describe RMT::Downloader do
       context 'when a HEAD request fails and the ignore_errors = false' do
         before do
           queue.each do |file|
-            FileUtils.touch(file.cache_path)
+            File.write(file.cache_path, 'cached')
             stub_request(:head, file.remote_path.to_s).with(headers: headers)
               .to_return(status: 404, body: 'Not Found', headers: {})
           end
@@ -516,7 +546,7 @@ RSpec.describe RMT::Downloader do
 
         before do
           queue.each do |file|
-            FileUtils.touch(file.cache_path)
+            File.write(file.cache_path, 'cached')
             stub_request(:head, file.remote_path.to_s).with(headers: headers)
               .to_return(status: 404, body: 'Not Found', headers: {})
           end
@@ -613,7 +643,7 @@ RSpec.describe RMT::Downloader do
       end
 
       it 'adds file to failed_downloads when retries exhausted and ignore_errors is true with prior cache failure' do
-        FileUtils.touch(file_a.cache_path)
+        File.write(file_a.cache_path, 'cached')
         File.utime(Time.utc(2024, 1, 1), Time.utc(2024, 1, 1), file_a.cache_path)
         stub_request(:head, 'http://example.com/a.rpm').with(headers: headers)
           .to_return(status: 200, headers: { 'Last-Modified' => 'Tue, 01 Jan 2024 00:00:00 GMT' })
@@ -753,7 +783,7 @@ RSpec.describe RMT::Downloader do
     end
 
     before do
-      FileUtils.touch(file.cache_path)
+      File.write(file.cache_path, 'cached')
       File.utime(Time.utc(2024, 1, 1), Time.utc(2024, 1, 1), file.cache_path)
     end
 

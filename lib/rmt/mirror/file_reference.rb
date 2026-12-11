@@ -46,8 +46,15 @@ class RMT::Mirror::FileReference
     URI.join(@base_url, sanitise_relative_path)
   end
 
+  # nil forces a re-download: the cached file is missing, has the wrong size,
+  # or is empty when no size is known. Cache hits skip the checksum check,
+  # so the size check is the cheap guard against corrupt cached files.
   def cache_timestamp
-    # A zero-byte cached file is corrupt, so report no timestamp to force a re-download
-    File.mtime(cache_path).utc if cache_path && File.exist?(cache_path) && !File.zero?(cache_path)
+    return unless cache_path
+
+    stat = File.stat(cache_path)
+    stat.mtime.utc if size ? stat.size == size : stat.size.positive?
+  rescue Errno::ENOENT
+    nil
   end
 end

@@ -64,6 +64,23 @@ RSpec.describe RMT::Mirror::FileReference do
         it 'returns nil so the file is downloaded again' do
           expect(file_reference.cache_timestamp).to be_nil
         end
+
+        it 'returns the mtime when the expected size is 0' do
+          file_reference.size = 0
+          expect(file_reference.cache_timestamp).to eq(timestamp)
+        end
+      end
+
+      context 'when the expected size is known' do
+        it 'returns the mtime when the size matches' do
+          file_reference.size = content.bytesize
+          expect(file_reference.cache_timestamp).to eq(timestamp)
+        end
+
+        it 'returns nil when the size does not match' do
+          file_reference.size = content.bytesize + 1
+          expect(file_reference.cache_timestamp).to be_nil
+        end
       end
     end
 
