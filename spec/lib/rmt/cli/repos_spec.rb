@@ -74,6 +74,52 @@ Deleting locally mirrored files from repository '#{repository_2.description}'...
       expect(Dir.exist?(repo_3_path)).to be(true)
     end
 
+    context 'with license directories' do
+      let(:license_1_path) { "#{repo_1_path}.license" }
+      let(:license_3_path) { "#{repo_3_path}.license" }
+
+      before do
+        [license_1_path, license_3_path].each do |path|
+          FileUtils.mkdir_p(path)
+          File.write(File.join(path, 'license.txt'), 'license')
+        end
+      end
+
+      after { FileUtils.rm_rf([license_1_path, license_3_path]) }
+
+      it 'deletes the license directories of non-mirrored repositories' do
+        expect { command }.to output(expected_output).to_stdout.and output('').to_stderr
+
+        expect(Dir.exist?(license_1_path)).to be(false)
+        expect(Dir.exist?(license_3_path)).to be(true)
+      end
+
+      context 'when only the license directory is left' do
+        before { FileUtils.rm_r(repo_1_path) }
+
+        it 'deletes the license directory' do
+          expect { command }.to output(expected_output).to_stdout.and output('').to_stderr
+
+          expect(Dir.exist?(license_1_path)).to be(false)
+        end
+      end
+    end
+
+    context 'with nested repository paths' do
+      let(:repository_1) do
+        create :repository, mirroring_enabled: false,
+          external_url: 'https://updates.suse.com/SUSE/Products/SLE-HA/12-SP4/x86_64/product'
+      end
+
+      it 'deletes the empty parent directories, but keeps the base directory' do
+        expect { command }.to output(expected_output).to_stdout.and output('').to_stderr
+
+        expect(Dir.exist?(File.join(dir, 'SUSE'))).to be(false)
+        expect(Dir.exist?(File.join(dir, 'suse'))).to be(true)
+        expect(Dir.exist?(dir)).to be(true)
+      end
+    end
+
     context 'cancelled task' do
       let(:input) { 'no' }
       let(:expected_output) do
