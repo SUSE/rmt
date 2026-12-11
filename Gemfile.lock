@@ -89,7 +89,7 @@ GEM
     fast_gettext (4.4.0)
       prime
       racc
-    ffaker (2.25.0)
+    ffaker (2.27.0)
     ffi (1.17.4-x86_64-linux-gnu)
     fiddle (1.1.8)
     forwardable (1.4.0)
