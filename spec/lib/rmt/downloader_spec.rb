@@ -118,6 +118,25 @@ RSpec.describe RMT::Downloader do
         it('has correct content') { expect(File.read(filename)).to eq(content) }
       end
 
+      context 'and the body is empty' do
+        let(:content) { '' }
+        let(:expected_checksum) { nil }
+
+        before { stub_const('RMT::Downloader::RETRY_DELAY_SECONDS', 0) }
+
+        it 'raises an exception after the retries' do
+          expect { downloader.download_multi([repomd_xml_file]) }
+            .to raise_error(RMT::Downloader::Exception, 'http://example.com/repomd.xml - Downloaded file is empty')
+          expect(a_request(:get, 'http://example.com/repomd.xml')).to have_been_made.times(RMT::Downloader::RETRIES + 1)
+        end
+
+        it 'saves the file when the expected size is 0' do
+          repomd_xml_file.size = 0
+          downloader.download_multi([repomd_xml_file])
+          expect(File.empty?(repomd_xml_file.local_path)).to be(true)
+        end
+      end
+
       context 'tracking files' do
         let(:track_files) { true }
         let(:rpm_package_content) { 'rpm package' }
