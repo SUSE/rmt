@@ -1,7 +1,11 @@
 class RMT::CLI::Mirror < RMT::CLI::Base
   class_option :do_not_raise_unpublished, desc: _('Do not fail the command if product is in alpha or beta stage'), type: :boolean, required: false
   class_option :revalidate,
-               desc: _('Check all repodata files (--no-revalidate: only changed ones). Overrides mirroring.revalidate_repodata in /etc/rmt.conf'),
+               desc: _('Check all package files, even if repodata did not change (--no-revalidate: only changed). Overrides mirroring.revalidate_repodata'),
+               type: :boolean,
+               required: false
+  class_option :verify_checksums,
+               desc: _('Also compare SHA256 checksums of local packages, not only file sizes. Implies --revalidate. Overrides mirroring.verify_checksums'),
                type: :boolean,
                required: false
 
@@ -12,6 +16,7 @@ class RMT::CLI::Mirror < RMT::CLI::Base
 
   desc 'all', _('Mirror all enabled repositories')
   def all
+    announce_verification
     RMT::Lockfile.lock(timeout: LOCK_TIMEOUT) do
       downloaded_files_count = 0
       downloaded_files_size = 0
@@ -55,6 +60,7 @@ class RMT::CLI::Mirror < RMT::CLI::Base
 
   desc 'repository IDS', _('Mirror enabled repositories with given repository IDs')
   def repository(*ids)
+    announce_verification
     RMT::Lockfile.lock(timeout: LOCK_TIMEOUT) do
       start_time = Time.current
 
@@ -81,6 +87,7 @@ class RMT::CLI::Mirror < RMT::CLI::Base
 
   desc 'product IDS', _('Mirror enabled repositories for a product with given product IDs')
   def product(*targets)
+    announce_verification
     RMT::Lockfile.lock(timeout: LOCK_TIMEOUT) do
       start_time = Time.current
 
@@ -166,6 +173,7 @@ class RMT::CLI::Mirror < RMT::CLI::Base
     downloaded_files_count = 0
     downloaded_files_size = 0
 
+    revalidate = revalidate_repodata_value
     repos.compact.each do |repo|
       unless repo.mirroring_enabled
         errors << (_('Mirroring of repository with ID %{repo_id} is not enabled') % { repo_id: repo.friendly_id })
@@ -183,7 +191,8 @@ class RMT::CLI::Mirror < RMT::CLI::Base
         mirroring_base_dir: RMT::DEFAULT_MIRROR_DIR,
         mirror_sources: RMT::Config.mirror_src_files?,
         is_airgapped: false,
-        revalidate_repodata: options[:revalidate]
+        revalidate_repodata: revalidate,
+        deep_verify: verify_checksums_value
       }
 
       files_count, files_size = RMT::Mirror.new(**configuration).mirror_now
@@ -227,5 +236,28 @@ class RMT::CLI::Mirror < RMT::CLI::Base
     minutes, seconds = remainder.divmod(60)
 
     '%02d:%02d:%02d' % [hours, minutes, seconds]
+  end
+
+  def verify_checksums_value
+    options[:verify_checksums].nil? ? RMT::Config.verify_checksums? : options[:verify_checksums]
+  end
+
+  def announce_verification
+    revalidate_repodata_value
+    return unless verify_checksums_value
+
+    logger.info(_('Package checksum verification enabled: computing cryptographic hashes for all local packages. This will increase disk I/O.'))
+  end
+
+  def revalidate_repodata_value
+    if options[:verify_checksums] && options[:revalidate] == false
+      raise RMT::CLI::Error.new(
+        _('Cannot combine --no-revalidate with --verify-checksums because checksum verification requires repodata revalidation.')
+      )
+    end
+
+    return true if verify_checksums_value
+
+    options[:revalidate]
   end
 end

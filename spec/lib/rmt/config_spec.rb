@@ -47,6 +47,28 @@ RSpec.describe RMT::Config do
     end
   end
 
+  describe '#mirroring verify_checksums' do
+    context 'defaults' do
+      before { Settings['mirroring'].verify_checksums = nil }
+
+      it('defaults to false') { expect(described_class.verify_checksums?).to be false }
+    end
+
+    context 'true' do
+      [true, 'true'].each do |config_provided|
+        before { Settings['mirroring'].verify_checksums = config_provided }
+        it("is true when supplied #{config_provided}") { expect(described_class.verify_checksums?).to be_truthy }
+      end
+    end
+
+    context 'false' do
+      [false, 'false'].each do |config_provided|
+        before { Settings['mirroring'].verify_checksums = config_provided }
+        it("is false when supplied #{config_provided}") { expect(described_class.verify_checksums?).to be_falsey }
+      end
+    end
+  end
+
   describe '.mirror_drpm_files?' do
     let!(:tmp_dir) { Dir.mktmpdir('rmt') }
     let(:config_path) { File.join(tmp_dir, 'rmt.yml') }
