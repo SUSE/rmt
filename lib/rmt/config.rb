@@ -15,6 +15,9 @@ module RMT::Config
     File.expand_path('../../config/rmt.local.yml', __dir__)
   ].freeze
 
+  # Optional database SSL settings, passed to the mysql2 adapter only when set.
+  DB_SSL_KEYS = %w[ssl_mode sslca sslcapath sslcert sslkey sslcipher].freeze
+
   class << self
     def load
       sources = CONFIG_FILES.select { |f| File.readable?(f) }
@@ -22,6 +25,7 @@ module RMT::Config
     end
 
     def db_config(key = 'database')
+      ssl = DB_SSL_KEYS.index_with { |k| Settings[key][k] }.compact_blank
       {
         'username' => Settings[key].username,
         'password' => Settings[key].password,
@@ -31,7 +35,7 @@ module RMT::Config
         'encoding' => Settings[key].encoding || 'utf8',
         'timeout'  => Settings[key].timeout  || 5000,
         'pool'     => Settings[key].pool     || 5
-      }
+      }.merge(ssl)
     end
 
     # This method checks whether or not deduplication should be done by hardlinks.
