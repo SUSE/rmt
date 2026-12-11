@@ -19,10 +19,15 @@ class RMT::CLI::Repos < RMT::CLI::ReposBase
   def clean
     base_directory = RMT::DEFAULT_MIRROR_DIR
 
-    repos_to_delete = Repository.where(mirroring_enabled: false).map do |repo|
-      repository_dir = File.join(base_directory, repo.local_path)
-      Dir.exist?(repository_dir) ? repo : nil
-    end.compact
+    # License files live in a sibling directory, see RMT::Mirror::License#repository_path
+    local_dirs = lambda do |repo|
+      repo_dir = File.join(base_directory, repo.local_path)
+      [repo_dir, repo_dir.chomp('/') + '.license']
+    end
+
+    repos_to_delete = Repository.where(mirroring_enabled: false).select do |repo|
+      local_dirs.call(repo).any? { |path| Dir.exist?(path) }
+    end
 
     if repos_to_delete.empty?
       puts _('RMT only found locally mirrored files of repositories that are marked to be mirrored.')
@@ -57,8 +62,9 @@ class RMT::CLI::Repos < RMT::CLI::ReposBase
       path = File.join(base_directory, repo.local_path)
       downloaded_files = DownloadedFile.where('local_path LIKE ?', "#{path}%")
       total_size += downloaded_files.sum(:file_size)
-      FileUtils.rm_r(path, secure: true)
+      FileUtils.rm_rf(local_dirs.call(repo), secure: true)
       downloaded_files.destroy_all
+      remove_empty_parents(path, base_directory)
     end
 
     print "\n\e[32m"
@@ -97,6 +103,15 @@ REPOS
   end
 
   protected
+
+  # Removes parent directories of path that are empty, but keeps base_directory
+  def remove_empty_parents(path, base_directory)
+    parent = File.dirname(path.chomp('/'))
+    while parent.start_with?(base_directory + '/') && Dir.exist?(parent) && Dir.empty?(parent)
+      Dir.rmdir(parent)
+      parent = File.dirname(parent)
+    end
+  end
 
   def list_repositories(scope: :enabled)
     repositories = ((scope == :all) ? Repository.only_scc : Repository.only_scc.only_mirroring_enabled).order(:name, :description)
