@@ -116,6 +116,10 @@ class RMT::Mirror::Base
     @temp_dirs = {}
   end
 
+  def identical_file?(file, local)
+    File.file?(local) && FileUtils.compare_file(file, local)
+  end
+
   def enqueue(refs)
     @enqueued.concat(Array(refs))
   end
