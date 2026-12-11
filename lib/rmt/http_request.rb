@@ -22,7 +22,7 @@ class RMT::HttpRequest < Typhoeus::Request
     # (default 120), to prevent downloads from getting stuck
     options[:low_speed_limit] = Settings.try(:http_client).try(:low_speed_limit) || 512
     options[:low_speed_time] = Settings.try(:http_client).try(:low_speed_time) || 120
-    options[:accept_encoding] = 'gzip'
+    options[:accept_encoding] = 'gzip' unless options.key?(:accept_encoding)
   end
 
 end

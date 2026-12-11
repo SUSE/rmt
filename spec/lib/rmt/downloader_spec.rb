@@ -118,6 +118,13 @@ RSpec.describe RMT::Downloader do
         it('has correct content') { expect(File.read(filename)).to eq(content) }
       end
 
+      it 'does not request gzip transfer encoding, so libcurl stores the raw bytes' do
+        expect(RMT::HttpRequest).to receive(:new)
+          .with('http://example.com/repomd.xml', hash_including(accept_encoding: nil))
+          .and_call_original
+        downloader.download_multi([repomd_xml_file])
+      end
+
       context 'tracking files' do
         let(:track_files) { true }
         let(:rpm_package_content) { 'rpm package' }

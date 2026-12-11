@@ -53,7 +53,8 @@ class RMT::Downloader
     @logger.debug("HTTP request for: #{file.remote_path}")
 
     downloaded_file = Tempfile.new('rmt', Dir.tmpdir, mode: File::BINARY, encoding: 'ascii-8bit')
-    request = RMT::HttpRequest.new(request_uri, followlocation: true)
+    # No accept_encoding: libcurl would decompress files sent with Content-Encoding: gzip, breaking checksums (#1157)
+    request = RMT::HttpRequest.new(request_uri, followlocation: true, accept_encoding: nil)
 
     request.on_body do |chunk|
       next if downloaded_file.closed?
