@@ -170,6 +170,9 @@ dist: ## Build RMT distribution tarball (using Docker)
 man: ## Build RMT manual pages
 	ronn --roff --pipe --manual RMT MANUAL.md > rmt-cli.8 && gzip -f rmt-cli.8
 	mv rmt-cli.8.gz package/obs
+	{ printf 'rmt.conf(5) -- configuration file of the RMT server\n===========================================================================\n\n## DESCRIPTION\n\nThe file `/etc/rmt.conf` holds the RMT configuration in YAML format.\nSee rmt-cli(8) for how to change it.\n\n## SETTINGS\n\n'; \
+		sed -n '/rmt.conf:begin/,/rmt.conf:end/p' MANUAL.md; } | ronn --roff --pipe --manual RMT > rmt.conf.5 && gzip -f rmt.conf.5
+	mv rmt.conf.5.gz package/obs
 
 public_repo: ## Ensure public/repo directory exists
 	@echo ensure public/repo exists

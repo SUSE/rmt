@@ -53,6 +53,7 @@ Source1:        %{name}-rpmlintrc
 Source2:        rmt.conf
 Source3:        rmt-cli.8.gz
 Source4:        rmt-valkey.tmpfiles
+Source5:        rmt.conf.5.gz
 # extra rpmlintrc filters only applicable to SLE 15 SP7
 %if 0%{?suse_version} < 1600
 Source99:       %{name}-rpmlintrc.sle15sp7
@@ -191,6 +192,7 @@ ln -s %{app_dir}/bin/rmt-data-import %{buildroot}%{_bindir}/rmt-data-import
 ln -s %{app_dir}/bin/rmt-test-regsharing %{buildroot}%{_bindir}
 ln -s %{app_dir}/bin/rmt-manual-instance-verify %{buildroot}%{_bindir}
 install -D -m 644 %{_sourcedir}/rmt-cli.8.gz %{buildroot}%{_mandir}/man8/rmt-cli.8.gz
+install -D -m 644 %{_sourcedir}/rmt.conf.5.gz %{buildroot}%{_mandir}/man5/rmt.conf.5.gz
 
 # systemd
 mkdir -p %{buildroot}%{_unitdir}
@@ -346,6 +348,7 @@ ansible-playbook tests/test_playbook.yml
 %config(noreplace) %{_sysconfdir}/slp.reg.d/rmt-server.reg
 
 %{_mandir}/man8/rmt-cli.8%{?ext_man}
+%{_mandir}/man5/rmt.conf.5%{?ext_man}
 %{_bindir}/rmt-cli
 %{_bindir}/rmt-data-import
 %{_bindir}/sidekiq
