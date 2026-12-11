@@ -93,7 +93,7 @@ describe RMT::Mirror::Base do
     end
   end
 
-  describe '#cleanup_temp_dirs' do
+  describe '#cleanup_temp_dirs parent mtime' do
     let(:base_dir) { Dir.mktmpdir }
     let(:mirror_configuration) { { repository: repository, logger: logger, mirroring_base_dir: base_dir } }
     let(:old_time) { Time.utc(2020, 1, 1) }
