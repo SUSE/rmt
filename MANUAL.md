@@ -335,6 +335,27 @@ The script needs only the hostname of the RMT server, for example:
 
 `./rmt-client-setup --host rmt.example.org`
 
+<!-- rmt.conf:begin (the rmt.conf(5) man page is built from the text up to rmt.conf:end) -->
+
+**Database settings**
+
+The `database` section sets the connection to the RMT database.
+
+  * `database.host`:
+    The host name of the database server.
+  * `database.database`:
+    The name of the database.
+  * `database.username`, `database.password`:
+    The user name and the password for the database.
+  * `database.adapter`:
+    The database adapter.
+  * `database.encoding`:
+    The character encoding of the database.
+  * `database.timeout`:
+    The connection timeout.
+  * `database.pool`:
+    The size of the connection pool.
+
 **Mirroring settings**
 
 The `mirroring` section lets you adjust mirroring behavior.
@@ -405,8 +426,16 @@ The `web_server` section lets you tune the performance of your RMT server.
 The `scc` section contains your organization credentials for mirroring SUSE repositories from SUSE Customer Center.
 Your organization credentials can be obtained from the [SUSE Customer Center](https://scc.suse.com/).
 
+  * `scc.username`, `scc.password`:
+    The organization credentials. RMT needs them to mirror SUSE repositories.
   * `scc.sync_systems`:
     Whether the systemd timer forwards registered systems to SCC, like `rmt-cli systems scc-sync`. Defaults to `true`.
+  * `scc.metrics.enabled`:
+    Whether RMT exports metrics. Defaults to `false`.
+  * `scc.metrics.job_name`:
+    The job name of the exported metrics. Defaults to `rmt`.
+
+<!-- rmt.conf:end -->
 
 
 ## FEEDBACK

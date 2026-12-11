@@ -25,6 +25,7 @@
 package/obs/*.tar.bz2
 package/obs/.osc
 package/obs/rmt-cli.8.gz
+package/obs/rmt.conf.5.gz
 package/obs/_link
 package/systemsmanagement:SCC:RMT
 /public/repo/
