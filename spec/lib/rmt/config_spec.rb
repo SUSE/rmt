@@ -1,6 +1,20 @@
 require 'rails_helper'
 
 RSpec.describe RMT::Config do
+  describe '#db_config' do
+    after { described_class::DB_SSL_KEYS.each { |k| Settings['database'][k] = nil } }
+
+    it 'has no SSL keys by default' do
+      expect(described_class.db_config.keys).not_to include(*described_class::DB_SSL_KEYS)
+    end
+
+    it 'passes SSL keys that are set' do
+      Settings['database'].ssl_mode = 'verify_identity'
+      Settings['database'].sslca = '/ca.pem'
+      expect(described_class.db_config).to include('ssl_mode' => 'verify_identity', 'sslca' => '/ca.pem')
+    end
+  end
+
   describe '#mirroring mirror_src' do
     context 'defaults' do
       [nil, ''].each do |config_provided|
