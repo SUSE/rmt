@@ -405,7 +405,8 @@ RSpec.describe SUSE::Connect::Api do
           end
         end
 
-        before do
+        let(:logger) { instance_double('RMT::Logger').as_null_object }
+        let!(:payload_too_large) do
           # Avoid profile serialization optimization related side effects by
           # generating initial request body independently of expected_body
           initreq_options = { serialized_profiles: Set.new }
@@ -422,15 +423,30 @@ RSpec.describe SUSE::Connect::Api do
               headers: { 'X-Payload-Entities-Max-Limit': 1 },
               body: [].to_json
             )
-          logger = instance_double('RMT::Logger').as_null_object
-          allow(RMT::Logger).to receive(:new).and_return(logger)
         end
 
+        before { allow(RMT::Logger).to receive(:new).and_return(logger) }
 
         it 'yields successful results' do
           expect(api_client.send_bulk_system_update(relation)).to eq(expected_response)
 
+          expect(payload_too_large).to have_been_requested.once
           expect(stubbed).to all(have_been_requested)
+          expect(logger).to have_received(:info).with('Hit payload limit with: 50')
+        end
+      end
+
+      context 'when sending in bulk and encounter another http error code' do
+        let(:systems) { create_list(:system, 2, :full) }
+
+        before do
+          stub_request(:put, 'https://scc.suse.com/connect/organizations/systems')
+            .to_return(status: 500, body: [].to_json)
+        end
+
+        it 'raises the error' do
+          expect { api_client.send_bulk_system_update(relation) }
+            .to raise_error(SUSE::Connect::Api::RequestError)
         end
       end
 
