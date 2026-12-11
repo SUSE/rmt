@@ -118,6 +118,25 @@ RSpec.describe RMT::Downloader do
         it('has correct content') { expect(File.read(filename)).to eq(content) }
       end
 
+      context 'and the body is empty' do
+        let(:content) { '' }
+        let(:expected_checksum) { nil }
+
+        before { stub_const('RMT::Downloader::RETRY_DELAY_SECONDS', 0) }
+
+        it 'raises an exception after the retries' do
+          expect { downloader.download_multi([repomd_xml_file]) }
+            .to raise_error(RMT::Downloader::Exception, 'http://example.com/repomd.xml - Downloaded file is empty')
+          expect(a_request(:get, 'http://example.com/repomd.xml')).to have_been_made.times(RMT::Downloader::RETRIES + 1)
+        end
+
+        it 'saves the file when the expected size is 0' do
+          repomd_xml_file.size = 0
+          downloader.download_multi([repomd_xml_file])
+          expect(File.empty?(repomd_xml_file.local_path)).to be(true)
+        end
+      end
+
       context 'tracking files' do
         let(:track_files) { true }
         let(:rpm_package_content) { 'rpm package' }
@@ -228,6 +247,36 @@ RSpec.describe RMT::Downloader do
         let(:last_modified_header) { 'Mon, 01 Jan 2018 10:10:00 GMT' }
 
         it('has correct content') { expect(File.read(downloaded_file.local_path)).to eq(cached_content) }
+      end
+
+      context 'a cached file is corrupt but its mtime matches' do
+        let(:last_modified_header) { 'Mon, 01 Jan 2018 10:10:00 GMT' }
+
+        before do
+          stub_request(:head, 'http://example.com/repomd.xml')
+            .to_return(status: 200, headers: { 'Last-Modified': last_modified_header })
+          stub_request(:get, 'http://example.com/repomd.xml')
+            .with(headers: headers)
+            .to_return(status: 200, body: fresh_content, headers: {})
+        end
+
+        def write_cache(content)
+          File.write(repomd_xml_file.cache_path, content)
+          File.utime(time, time, repomd_xml_file.cache_path)
+        end
+
+        it 'downloads a zero-byte file without a HEAD request' do
+          write_cache('')
+          expect(File.read(downloaded_file.local_path)).to eq(fresh_content)
+          expect(a_request(:head, 'http://example.com/repomd.xml')).not_to have_been_made
+        end
+
+        it 'downloads a truncated file without a HEAD request' do
+          repomd_xml_file.size = fresh_content.bytesize
+          write_cache('fresh')
+          expect(File.read(downloaded_file.local_path)).to eq(fresh_content)
+          expect(a_request(:head, 'http://example.com/repomd.xml')).not_to have_been_made
+        end
       end
 
       context 'a file exists in cache and is modified' do
@@ -487,7 +536,7 @@ RSpec.describe RMT::Downloader do
       context 'when a HEAD request fails and the ignore_errors = false' do
         before do
           queue.each do |file|
-            FileUtils.touch(file.cache_path)
+            File.write(file.cache_path, 'cached')
             stub_request(:head, file.remote_path.to_s).with(headers: headers)
               .to_return(status: 404, body: 'Not Found', headers: {})
           end
@@ -516,7 +565,7 @@ RSpec.describe RMT::Downloader do
 
         before do
           queue.each do |file|
-            FileUtils.touch(file.cache_path)
+            File.write(file.cache_path, 'cached')
             stub_request(:head, file.remote_path.to_s).with(headers: headers)
               .to_return(status: 404, body: 'Not Found', headers: {})
           end
@@ -613,7 +662,7 @@ RSpec.describe RMT::Downloader do
       end
 
       it 'adds file to failed_downloads when retries exhausted and ignore_errors is true with prior cache failure' do
-        FileUtils.touch(file_a.cache_path)
+        File.write(file_a.cache_path, 'cached')
         File.utime(Time.utc(2024, 1, 1), Time.utc(2024, 1, 1), file_a.cache_path)
         stub_request(:head, 'http://example.com/a.rpm').with(headers: headers)
           .to_return(status: 200, headers: { 'Last-Modified' => 'Tue, 01 Jan 2024 00:00:00 GMT' })
@@ -753,7 +802,7 @@ RSpec.describe RMT::Downloader do
     end
 
     before do
-      FileUtils.touch(file.cache_path)
+      File.write(file.cache_path, 'cached')
       File.utime(Time.utc(2024, 1, 1), Time.utc(2024, 1, 1), file.cache_path)
     end
 
