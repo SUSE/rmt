@@ -186,18 +186,18 @@ All commands accept the `-d` (`--debug`) flag, which shows debug output.
 
     `rmt-cli repos disable 2526 3263`
 
-  * `rmt-cli mirror [all] [--[no-]revalidate]`:
+  * `rmt-cli mirror [all] [--[no-]revalidate] [--[no-]verify-checksums]`:
     In its default configuration, RMT mirrors its enabled product repositories automatically once every night.
     This command starts this mirroring process manually. Changes made to repository mirroring settings while mirroring is in progress are respected by the mirroring process.
 
-  * `rmt-cli mirror repository <id>... [--[no-]revalidate]`:
+  * `rmt-cli mirror repository <id>... [--[no-]revalidate] [--[no-]verify-checksums]`:
     Mirrors only the enabled repositories with the given repository IDs.
 
     Example:
 
     `rmt-cli mirror repository 2526 3263`
 
-  * `rmt-cli mirror product <id | string>... [--[no-]revalidate]`:
+  * `rmt-cli mirror product <id | string>... [--[no-]revalidate] [--[no-]verify-checksums]`:
     Mirrors only the enabled repositories of the given products.
 
     Example:
@@ -208,8 +208,16 @@ All commands accept the `-d` (`--debug`) flag, which shows debug output.
     With this flag, a product in the alpha or beta stage does not cause the command to fail.
 
     All `mirror` commands also accept the `--revalidate` and `--no-revalidate` flags.
-    With `--revalidate`, RMT validates all repodata files again. With `--no-revalidate`, RMT validates only the changed files.
+    These flags control which files RMT checks. With `--revalidate`, RMT checks all files again, including the packages that are listed in repodata that did not change since the last run.
+    With `--no-revalidate`, RMT checks only the files that belong to changed repodata, which is faster.
     These flags override the `mirroring.revalidate_repodata` setting from `/etc/rmt.conf` for this run.
+
+    All `mirror` commands also accept the `--verify-checksums` and `--no-verify-checksums` flags.
+    These flags control how closely RMT checks each file. By default, RMT compares the size of each local file with the size in the repodata.
+    With `--verify-checksums`, RMT also computes the SHA256 checksum of each local file and compares it with the checksum in the repodata. RMT downloads again each file that does not match.
+    This finds files that have the correct size but damaged content. It reads every local package from disk, so it takes much longer and causes high disk I/O.
+    These flags override the `mirroring.verify_checksums` setting from `/etc/rmt.conf` for this run. The default is `false`.
+    Checksum verification only covers the files that RMT checks, so `--verify-checksums` always turns on revalidation. You cannot combine it with `--no-revalidate`.
 
 When all enabled repositories are fully mirrored, you can register your client systems against RMT by running `SUSEConnect --url https://<RMT hostname>` on the client machine.
 After successful registration the repositories from RMT will be used by `zypper` on the client machine.
@@ -337,7 +345,9 @@ The `mirroring` section lets you adjust mirroring behavior.
   * `mirroring.mirror_src`:
     Whether to mirror source (arch = `src`) RPM packages or not. Defaults to `false`.
   * `mirroring.revalidate_repodata`:
-    Whether to re-validate repodata content and packages when the repodata did not change. Defaults to `true` if absent. Can be overridden on the command line using `rmt-cli mirror --[no-]revalidate`.
+    Whether to check the packages that are listed in repodata that did not change since the last run. Defaults to `true` if absent. With `false`, RMT checks only the files that belong to changed repodata. Can be overridden on the command line using `rmt-cli mirror --[no-]revalidate`.
+  * `mirroring.verify_checksums`:
+    Whether to compare the SHA256 checksum of each local package with the repodata, in addition to the file size check that RMT always does. RMT downloads again each file that does not match. This reads every local package from disk and causes high disk I/O. Defaults to `false` if absent. If `true`, RMT always revalidates, whatever `mirroring.revalidate_repodata` says. Can be overridden on the command line using `rmt-cli mirror --[no-]verify-checksums`.
   * `mirroring.dedup_method`:
     Whether to deduplicate files by a hardlink or copy. Possible values are:
     `hardlink`, `copy`. Defaults to `hardlink`.

@@ -4,14 +4,15 @@ class RMT::Mirror::Base
 
   attr_reader :logger, :repository
 
-  def initialize(repository:, logger:, mirroring_base_dir: RMT::DEFAULT_MIRROR_DIR, mirror_sources: false, is_airgapped: false, revalidate_repodata: nil)
+  def initialize(repository:, logger:, mirroring_base_dir: RMT::DEFAULT_MIRROR_DIR,
+                 mirror_sources: false, is_airgapped: false, revalidate_repodata: nil, deep_verify: nil)
     @repository = repository
     @mirroring_base_dir = mirroring_base_dir
     @logger = logger
     @mirror_sources = mirror_sources
     @is_airgapped = is_airgapped
     @revalidate_repodata = revalidate_repodata
-    @deep_verify = false
+    @deep_verify = deep_verify
 
     # don't save files for deduplication when in offline mode
     @downloader = RMT::Downloader.new(logger: logger, track_files: !is_airgapped)
@@ -35,7 +36,7 @@ class RMT::Mirror::Base
 
   protected
 
-  attr_accessor :temp_dirs, :downloader, :deep_verify, :is_airgapped, :mirroring_base_dir
+  attr_accessor :temp_dirs, :downloader, :is_airgapped, :mirroring_base_dir
   attr_reader :enqueued
 
   def file_reference(relative, to:)
@@ -176,6 +177,10 @@ class RMT::Mirror::Base
   end
 
   def revalidate_repodata?
-    @revalidate_repodata.nil? ? RMT::Config.revalidate_repodata? : @revalidate_repodata
+    deep_verify || (@revalidate_repodata.nil? ? RMT::Config.revalidate_repodata? : @revalidate_repodata)
+  end
+
+  def deep_verify
+    @deep_verify.nil? ? RMT::Config.verify_checksums? : @deep_verify
   end
 end
