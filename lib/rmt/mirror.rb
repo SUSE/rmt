@@ -1,6 +1,7 @@
 class RMT::Mirror
   RPM_FILE_NEEDLE = 'repodata/repomd.xml'.freeze
   DEB_FILE_NEEDLE = 'Release'.freeze
+  ACCESS_DENIED_CODES = [401, 403].freeze
 
   attr_reader :logger, :mirroring_base_dir, :mirror_sources, :is_airgapped, :repository
 
@@ -36,7 +37,7 @@ class RMT::Mirror
     when :debian
       RMT::Mirror::Debian
     else
-      raise(RMT::Mirror::Exception.new('Unknown repository type'))
+      raise(RMT::Mirror::Exception.new(_('Unknown repository type')))
     end
   end
 
@@ -70,20 +71,29 @@ class RMT::Mirror
       request = RMT::HttpRequest.new(uri, method: :head, followlocation: true)
 
       request.on_complete do |response|
-        # 404 is an expected result here, we just continue to the next repo type
-        if response.success?
-          return key
-        elsif response.timed_out?
-          raise(RMT::Mirror::Exception.new('Request timed out'))
-        elsif response.code == 0
-          raise(RMT::Mirror::Exception.new("Failed to connect: #{response.return_message}"))
-        elsif response.code == 403
-          raise(RMT::Mirror::Exception.new('Access denied, please check your subscriptions'))
-        end
+        return key if response.success?
+
+        raise_on_error_response(response, url)
       end
 
       request.run
     end
     nil
+  end
+
+  def raise_on_error_response(response, url)
+    # 404 is an expected result here, we just continue to the next repo type
+    return if response.code == 404
+
+    message = if response.timed_out?
+                _('Request timed out')
+              elsif response.code == 0
+                _('Failed to connect: %{error}') % { error: response.return_message }
+              elsif ACCESS_DENIED_CODES.include?(response.code)
+                _('Access denied, please check your subscriptions')
+              else
+                _('Unexpected HTTP response %{code} for %{url}') % { code: response.code, url: url }
+              end
+    raise(RMT::Mirror::Exception.new(message))
   end
 end

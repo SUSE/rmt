@@ -109,6 +109,18 @@ RSpec.describe RMT::Mirror do
         expect { mirror.repository_type }.to raise_error(RMT::Mirror::Exception, /Access denied, please check your subscriptions/)
       end
 
+      it 'raises if repository authorization failed' do
+        stub_request(:head, repomd_url).to_return(status: 401, body: '', headers: {})
+
+        expect { mirror.repository_type }.to raise_error(RMT::Mirror::Exception, /Access denied, please check your subscriptions/)
+      end
+
+      it 'raises on unexpected HTTP response' do
+        stub_request(:head, repomd_url).to_return(status: 500, body: '', headers: {})
+
+        expect { mirror.repository_type }.to raise_error(RMT::Mirror::Exception, %r{Unexpected HTTP response 500 for .*/repodata/repomd.xml})
+      end
+
       it 'raises on connection error' do
         stub_request(:head, repomd_url).to_return(status: 0, body: '', headers: {})
 
