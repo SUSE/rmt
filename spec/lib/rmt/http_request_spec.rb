@@ -31,6 +31,13 @@ RSpec.describe RMT::HttpRequest do
 
     its([:low_speed_limit]) { is_expected.to eq(1337) }
     its([:low_speed_time]) { is_expected.to eq(42) }
+    its([:accept_encoding]) { is_expected.to eq('gzip') }
+
+    context 'when accept_encoding is passed' do
+      let(:request) { described_class.new('http://example.com', accept_encoding: nil) }
+
+      its([:accept_encoding]) { is_expected.to be_nil }
+    end
   end
 
   describe 'when request is too slow' do
