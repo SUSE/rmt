@@ -36,8 +36,17 @@ class RMT::Mirror::License < RMT::Mirror::Base
     download_enqueued
 
     glob_licenses = File.join(temp(:license), '*')
+    return if licenses_unchanged?(Dir.glob(glob_licenses))
+
     move_files(glob: glob_licenses, destination: repository_path)
   rescue RMT::Downloader::Exception => e
     raise RMT::Mirror::Exception.new(_('Error while mirroring license files: %{error}') % { error: e.message })
+  end
+
+  private
+
+  # Leave the license directory untouched when all downloaded files match the local ones
+  def licenses_unchanged?(files)
+    files.any? && files.all? { |file| identical_file?(file, repository_path(File.basename(file))) }
   end
 end

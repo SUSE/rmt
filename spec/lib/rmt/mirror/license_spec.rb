@@ -72,6 +72,20 @@ describe RMT::Mirror::License do
       license.mirror_implementation
     end
 
+    it 'does not move the license files if they are identical to the local ones' do
+      allow(license).to receive(:licenses_available?).and_return(true)
+      allow(license).to receive(:temp).with(:license).and_return('/tmp/foo')
+      allow(license).to receive(:download_cached!).with('directory.yast', to: '/tmp/foo').and_return(licenses_ref)
+      allow(license).to receive(:enqueue)
+      allow(license).to receive(:download_enqueued)
+      allow(Dir).to receive(:glob).and_call_original
+      allow(Dir).to receive(:glob).with('/tmp/foo/*').and_return(['/tmp/foo/directory.yast'])
+      allow(license).to receive(:identical_file?).and_return(true)
+      expect(license).not_to receive(:move_files)
+
+      license.mirror_implementation
+    end
+
     it 'raises if mirroring failed' do
       allow(license).to receive(:licenses_available?).and_return(true)
       allow(license).to receive(:downloader).and_return(downloader)

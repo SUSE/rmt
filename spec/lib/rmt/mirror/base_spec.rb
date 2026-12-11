@@ -93,6 +93,35 @@ describe RMT::Mirror::Base do
     end
   end
 
+  describe '#cleanup_temp_dirs' do
+    let(:base_dir) { Dir.mktmpdir }
+    let(:mirror_configuration) { { repository: repository, logger: logger, mirroring_base_dir: base_dir } }
+    let(:old_time) { Time.utc(2020, 1, 1) }
+
+    after { FileUtils.remove_entry(base_dir) }
+
+    it 'restores the parent mtime if nothing else changed in it' do
+      FileUtils.mkpath(base.repository_path)
+      File.utime(old_time, old_time, base.repository_path)
+
+      base.create_temp_dir(:metadata)
+      base.cleanup_temp_dirs
+
+      expect(File.mtime(base.repository_path)).to eq(old_time)
+    end
+
+    it 'keeps the new parent mtime if other entries changed' do
+      FileUtils.mkpath(base.repository_path)
+      File.utime(old_time, old_time, base.repository_path)
+
+      base.create_temp_dir(:metadata)
+      FileUtils.mkpath(base.repository_path('new_dir'))
+      base.cleanup_temp_dirs
+
+      expect(File.mtime(base.repository_path)).not_to eq(old_time)
+    end
+  end
+
   describe '#create_repository_path' do
     it 'creates the repository path' do
       allow(Dir).to receive(:exist?).and_return(false)
