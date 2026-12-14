@@ -103,3 +103,14 @@ jobs:
       - name: run feature tests
         run: |
           bash ci/rmt-run-feature-tests
+
+  # Fresh install with the ansible-rmt-server playbook in a systemd container.
+  # The make target starts its own privileged container, so this job runs on
+  # the runner itself. It needs no SCC credentials.
+  ansible-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: build RPMs, run the playbook twice and test the result
+        run: make ci-ansible-test CI_DISTRO=tumbleweed

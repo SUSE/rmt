@@ -20,7 +20,7 @@ workflow definition: [.github/workflows/features.yml](../.github/workflows/featu
 This workflow runs our simple CLI feature tests und build the rpm beforehand to see the system working with an installed RMT rpm.
 
 Before the feature tests, the workflow installs the `rmt-server` release from the distribution repos of the container and upgrades it to the new rpms ([ci/rmt-test-upgrade](rmt-test-upgrade)).
-The feature tests then run on the upgraded system. A fresh install is tested only locally, by `make ci-ansible-test`.
+The feature tests then run on the upgraded system. A fresh install is tested by the `ansible-tests` job in the same workflow, which runs `make ci-ansible-test CI_DISTRO=tumbleweed`.
 
 **Running it locally**
 
