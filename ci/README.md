@@ -19,6 +19,9 @@ workflow definition: [.github/workflows/features.yml](../.github/workflows/featu
 
 This workflow runs our simple CLI feature tests und build the rpm beforehand to see the system working with an installed RMT rpm.
 
+Before the feature tests, the workflow installs the `rmt-server` release from the distribution repos of the container and upgrades it to the new rpms ([ci/rmt-test-upgrade](rmt-test-upgrade)).
+The feature tests then run on the upgraded system. A fresh install is tested only locally, by `make ci-ansible-test`.
+
 **Running it locally**
 
 To run feature tests locally, you need:
@@ -78,6 +81,8 @@ $ make ci-wait           # Wait for systemd to be fully initialized
 $ make ci-start-mariadb  # Initialize and start MariaDB (depends on ci-wait)
 $ make ci-setup-database # Create the RMT database user
 $ make ci-build-rpms     # Install Ruby deps, build RPMs, validate packaging
+$ make ci-upgrade-test   # Install the released RPMs, upgrade them to the built RPMs
+$ make ci-upgrade-test OLD_VERSION=3.1.0 # Upgrade from a specific release
 $ make ci-install-rpms   # Install RPMs, create config, set up database
 $ make ci-tests          # Run feature tests
 $ make ci-down           # Stop and remove the container

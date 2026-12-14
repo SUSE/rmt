@@ -91,6 +91,10 @@ jobs:
           name: rmt-server-rpms
           path: ${{ env.SOURCE }}/tmp/artifacts/*.rpm
 
+      - name: test RPM upgrade from last release
+        run: |
+          bash ci/rmt-test-upgrade
+
       - name: configure RMT to run feature tests
         run: |
           bash ci/rmt-configure

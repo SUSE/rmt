@@ -12,7 +12,7 @@ VERSION       = $(shell ruby -e 'require "./lib/rmt.rb"; print RMT::VERSION')
 .PHONY: build build-tarball dist man
 .PHONY: ansible-deploy ansible-check
 .PHONY: database-up server shell console public_repo
-.PHONY: ci-env-check ci-build ci-up ci-wait ci-start-mariadb
+.PHONY: ci-env-check ci-build ci-up ci-wait ci-start-mariadb ci-setup-database ci-upgrade-test
 .PHONY: ci-build-rpms ci-install-rpms ci-tests ci-down ci-clean
 .PHONY: ci-all ci-status ci-logs ci-shell ci-build-flavours ci-ansible-test
 
@@ -296,6 +296,14 @@ ci-build-rpms: ci-setup-database ## Install Ruby deps, build RPMs, and validate 
 		bash ci/rmt-validate-packaging \
 	'
 
+ci-upgrade-test: ci-build-rpms ## Install the released RPMs from the distro repos and upgrade them to the built RPMs
+	@echo "==> Testing the RPM upgrade from the released package..."
+	@docker exec -e OLD_REPO -e OLD_VERSION $(CI_CONTAINER) bash -c '\
+		set -e; \
+		cd $(CI_SOURCE); \
+		bash ci/rmt-test-upgrade \
+	'
+
 ci-env-check: ## Check required environment variables are setup
 	@if [ -z "$(SCC_USERNAME)" ] || [ -z "$(SCC_PASSWORD)" ]; then \
 		echo "ERROR: SCC_USERNAME and SCC_PASSWORD not found in .env"; \
@@ -361,7 +369,7 @@ ci-ansible-test: ci-build-rpms ## Install RPMs, run the Ansible playbook twice a
 	'
 	@echo "==> All Ansible end-to-end tests passed! Run 'make ci-down' to remove the container."
 
-ci-all: ci-env-check ci-build ci-up ci-start-mariadb ci-setup-database ci-build-rpms ci-install-rpms ci-tests ci-down ## Run the full CI pipeline locally
+ci-all: ci-env-check ci-build ci-up ci-start-mariadb ci-setup-database ci-build-rpms ci-upgrade-test ci-install-rpms ci-tests ci-down ## Run the full CI pipeline locally
 
 ci-down: ## Stop and remove the CI container
 	@echo "==> Stopping container $(CI_CONTAINER)..."
