@@ -14,3 +14,6 @@ WORKDIR /usr/src/rmt-server
 # Gemfile or Gemfile.lock changes, so each CI run skips the gem compilation.
 COPY Gemfile Gemfile.lock ./
 RUN bundle install
+
+# A container has no console, so getty@tty1 fails and systemd reports "degraded"
+RUN systemctl mask getty.target

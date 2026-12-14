@@ -81,8 +81,7 @@ $ make ci-wait           # Wait for systemd to be fully initialized
 $ make ci-start-mariadb  # Initialize and start MariaDB (depends on ci-wait)
 $ make ci-setup-database # Create the RMT database user
 $ make ci-build-rpms     # Install Ruby deps, build RPMs, validate packaging
-$ make ci-upgrade-test   # Install the released RPMs, upgrade them to the built RPMs
-$ make ci-upgrade-test OLD_VERSION=3.1.0 # Upgrade from a specific release
+$ make ci-upgrade-test CI_DISTRO=tumbleweed # Install the released RPMs, upgrade them to the built RPMs
 $ make ci-install-rpms   # Install RPMs, create config, set up database
 $ make ci-tests          # Run feature tests
 $ make ci-down           # Stop and remove the container
@@ -93,6 +92,13 @@ $ make ci-status         # Show container status
 # Step-by-step for openSUSE Tumbleweed
 $ make ci-all CI_DISTRO=tumbleweed
 ```
+
+**RPM upgrade test**
+
+`make ci-upgrade-test` needs a released `rmt-server` in the repos of the container.
+Only the Tumbleweed container has one, so `make ci-all` runs the upgrade test only for `CI_DISTRO=tumbleweed`.
+Tumbleweed keeps only the newest release.
+To upgrade from an older release, put its rpms in a zypper repo in the container and set `OLD_REPO` to its alias and `OLD_VERSION` to its version.
 
 ### The CI container
 

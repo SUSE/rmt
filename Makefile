@@ -249,6 +249,7 @@ ci-wait: ci-up ## Wait for the systemd container to be ready
 		sleep 1; \
 	done; \
 	echo "  ERROR: systemd did not start within 60 seconds"; \
+	docker exec $(CI_CONTAINER) systemctl --failed --no-pager; \
 	exit 1
 
 ci-start-mariadb: ci-wait ## Install and start MariaDB inside the CI container
@@ -297,7 +298,7 @@ ci-build-rpms: ci-setup-database ## Install Ruby deps, build RPMs, and validate 
 		bash ci/rmt-validate-packaging \
 	'
 
-ci-upgrade-test: ci-build-rpms ## Install the released RPMs from the distro repos and upgrade them to the built RPMs
+ci-upgrade-test: ci-build-rpms ## Install the released RPMs from the distro repos and upgrade them (CI_DISTRO=tumbleweed only)
 	@echo "==> Testing the RPM upgrade from the released package..."
 	@docker exec -e OLD_REPO -e OLD_VERSION $(CI_CONTAINER) bash -c '\
 		set -e; \
@@ -365,7 +366,7 @@ ci-ansible-test: ci-build-rpms ## Install RPMs, run the Ansible playbook twice a
 	'
 	@echo "==> All Ansible end-to-end tests passed! Run 'make ci-down' to remove the container."
 
-ci-all: ci-env-check ci-build ci-up ci-start-mariadb ci-setup-database ci-build-rpms ci-upgrade-test ci-install-rpms ci-tests ci-down ## Run the full CI pipeline locally
+ci-all: ci-env-check ci-build ci-up ci-start-mariadb ci-setup-database ci-build-rpms $(if $(filter tumbleweed,$(CI_DISTRO)),ci-upgrade-test) ci-install-rpms ci-tests ci-down ## Run the full CI pipeline locally
 
 ci-down: ## Stop and remove the CI container
 	@echo "==> Stopping container $(CI_CONTAINER)..."
