@@ -383,8 +383,7 @@ ansible-playbook tests/test_playbook.yml
 %dir %{_sysconfdir}/nginx/vhosts.d
 %config(noreplace) %{_sysconfdir}/nginx/vhosts.d/rmt-server-http.conf
 %if 0%{?suse_version} >= 1600
-# The Ansible playbook writes the HTTPS vhost together with the certificates.
-# Without them, nginx refuses the vhost (bsc#1294644). The ghost entry keeps the file on upgrade.
+# The Ansible playbook writes the HTTPS vhost with its certificates. Without them, nginx fails (bsc#1294644).
 %ghost %config(noreplace) %{_sysconfdir}/nginx/vhosts.d/rmt-server-https.conf
 %else
 %config(noreplace) %{_sysconfdir}/nginx/vhosts.d/rmt-server-https.conf

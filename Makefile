@@ -359,7 +359,11 @@ ci-ansible-test: ci-build-rpms ## Install RPMs, run the Ansible playbook twice a
 		openssl verify -CAfile /etc/rmt/ssl/rmt-ca.crt /etc/rmt/ssl/rmt-server.crt; \
 		openssl x509 -in /etc/rmt/ssl/rmt-server.crt -noout -ext subjectAltName; \
 		curl -fsS -o /dev/null http://localhost/tools/rmt-client-setup; \
-		curl -fsSk https://localhost/rmt.crt | cmp - /etc/rmt/ssl/rmt-ca.crt \
+		curl -fsSk https://localhost/rmt.crt | cmp - /etc/rmt/ssl/rmt-ca.crt; \
+		curl -fsS -o /dev/null --retry 10 --retry-delay 3 http://localhost/api/health/status; \
+		host=$$(hostname -s); \
+		curl -fsS -o /dev/null --cacert /etc/rmt/ssl/rmt-ca.crt --resolve "$$host:443:127.0.0.1" \
+			"https://$$host/api/health/status" \
 	'
 	@echo "==> All Ansible end-to-end tests passed! Run 'make ci-down' to remove the container."
 
