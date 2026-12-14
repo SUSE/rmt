@@ -336,6 +336,8 @@ ci-ansible-test: ci-build-rpms ## Install RPMs, run the Ansible playbook twice a
 			x86_64/rmt-server-$(VERSION)-*.x86_64.rpm \
 			noarch/ansible-rmt-server-$(VERSION)-*.noarch.rpm \
 	'
+	@echo "==> Testing that nginx starts before the playbook runs (bsc#1294644)..."
+	docker exec $(CI_CONTAINER) bash -c 'nginx -t && systemctl start nginx'
 	@echo "==> Running the playbook..."
 	docker exec $(CI_CONTAINER) bash -c '\
 		cd /usr/share/ansible/rmt && \
