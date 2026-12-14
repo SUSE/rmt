@@ -186,11 +186,11 @@ mv vendor %{buildroot}%{lib_dir}
 cp -ar . %{buildroot}%{app_dir}
 ln -s %{data_dir}/tmp %{buildroot}%{app_dir}/tmp
 mkdir -p %{buildroot}%{_bindir}
-ln -s %{app_dir}/bin/rmt-cli %{buildroot}%{_bindir}
-ln -s %{app_dir}/bin/sidekiq %{buildroot}%{_bindir}
-ln -s %{app_dir}/bin/rmt-data-import %{buildroot}%{_bindir}/rmt-data-import
-ln -s %{app_dir}/bin/rmt-test-regsharing %{buildroot}%{_bindir}
-ln -s %{app_dir}/bin/rmt-manual-instance-verify %{buildroot}%{_bindir}
+ln -sr %{buildroot}%{app_dir}/bin/rmt-cli %{buildroot}%{_bindir}
+ln -sr %{buildroot}%{app_dir}/bin/sidekiq %{buildroot}%{_bindir}
+ln -sr %{buildroot}%{app_dir}/bin/rmt-data-import %{buildroot}%{_bindir}
+ln -sr %{buildroot}%{app_dir}/bin/rmt-test-regsharing %{buildroot}%{_bindir}
+ln -sr %{buildroot}%{app_dir}/bin/rmt-manual-instance-verify %{buildroot}%{_bindir}
 install -D -m 644 %{_sourcedir}/rmt-cli.8.gz %{buildroot}%{_mandir}/man8/rmt-cli.8.gz
 install -D -m 644 %{_sourcedir}/rmt.conf.5.gz %{buildroot}%{_mandir}/man5/rmt.conf.5.gz
 
@@ -218,20 +218,17 @@ install -m 444 engines/registration_sharing/package/rmt-server-trim-cache.servic
 install -m 444 engines/registration_sharing/package/rmt-server-trim-cache.timer %{buildroot}%{_unitdir}
 
 mkdir -p %{buildroot}%{_sbindir}
-ln -fs %{_sbindir}/service %{buildroot}%{_sbindir}/rcrmt-server
-ln -fs %{_sbindir}/service %{buildroot}%{_sbindir}/rcrmt-server-migration
-ln -fs %{_sbindir}/service %{buildroot}%{_sbindir}/rcrmt-server-mirror
-ln -fs %{_sbindir}/service %{buildroot}%{_sbindir}/rcrmt-server-sync
-ln -fs %{_sbindir}/service %{buildroot}%{_sbindir}/rcrmt-server-systems-scc-sync
-ln -fs %{_sbindir}/service %{buildroot}%{_sbindir}/rcrmt-uptime-cleanup
+ln -fs service %{buildroot}%{_sbindir}/rcrmt-server
+ln -fs service %{buildroot}%{_sbindir}/rcrmt-server-migration
+ln -fs service %{buildroot}%{_sbindir}/rcrmt-server-mirror
+ln -fs service %{buildroot}%{_sbindir}/rcrmt-server-sync
+ln -fs service %{buildroot}%{_sbindir}/rcrmt-server-systems-scc-sync
+ln -fs service %{buildroot}%{_sbindir}/rcrmt-uptime-cleanup
 
-ln -fs %{_sbindir}/service %{buildroot}%{_sbindir}/rcrmt-server-regsharing
-ln -fs %{_sbindir}/service %{buildroot}%{_sbindir}/rcrmt-server-trim-cache
-ln -fs %{_sbindir}/service %{buildroot}%{_sbindir}/rcrmt-valkey
-ln -fs %{_sbindir}/service %{buildroot}%{_sbindir}/rcrmt-sidekiq
-
-ln -fs %{_sbindir}/service %{buildroot}%{_sbindir}/rcrmt-server-regsharing
-ln -fs %{_sbindir}/service %{buildroot}%{_sbindir}/rcrmt-server-trim-cache
+ln -fs service %{buildroot}%{_sbindir}/rcrmt-server-regsharing
+ln -fs service %{buildroot}%{_sbindir}/rcrmt-server-trim-cache
+ln -fs service %{buildroot}%{_sbindir}/rcrmt-valkey
+ln -fs service %{buildroot}%{_sbindir}/rcrmt-sidekiq
 
 mkdir -p %{buildroot}%{_sysconfdir}
 mv %{_builddir}/rmt.conf %{buildroot}%{_sysconfdir}/rmt.conf
@@ -326,14 +323,10 @@ ansible-playbook tests/test_playbook.yml
 
 %files
 %attr(0755,root,root) %{app_dir}
-%attr(0755,root,root) %{app_dir}/public/tools
 %exclude %{app_dir}/ansible/
 %exclude %{app_dir}/engines/
 %exclude %{app_dir}/package/
 %attr(-,%{rmt_user},%{rmt_group}) %{data_dir}
-%dir %{data_dir}
-%dir %{data_dir}/public/repo
-%dir %{data_dir}/public/suma
 # The post script creates these symlinks, not the install section, so that admins can relocate them (bsc#1188043).
 # The ghost entries keep rpm from deleting them on upgrade.
 %ghost %{app_dir}/public/repo
