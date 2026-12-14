@@ -13,7 +13,8 @@ groupend
 
 group "install feature test dependencies"
 pushd "$SOURCE"
-  bundle install --with test
+  bundle config set --local with test
+  bundle install
 popd
 groupend
 
