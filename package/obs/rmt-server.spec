@@ -334,6 +334,10 @@ ansible-playbook tests/test_playbook.yml
 %dir %{data_dir}
 %dir %{data_dir}/public/repo
 %dir %{data_dir}/public/suma
+# The post script creates these symlinks, not the install section, so that admins can relocate them (bsc#1188043).
+# The ghost entries keep rpm from deleting them on upgrade.
+%ghost %{app_dir}/public/repo
+%ghost %{app_dir}/public/suma
 %attr(-,%{rmt_user},%{rmt_group}) %{conf_dir}
 %dir %{_libexecdir}/supportconfig
 %dir %{_libexecdir}/supportconfig/plugins
