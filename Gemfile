@@ -52,7 +52,7 @@ gem 'jwt'
 gem 'base32'
 
 group :development, :test do
-  gem 'byebug', platforms: %i[mri mingw x64_mingw]
+  gem 'byebug', platforms: %i[mri windows]
   gem 'sqlite3' # experimental sqlite backend, CI only
 
   # Keep these 3 in sync with glue

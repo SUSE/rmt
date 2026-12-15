@@ -162,7 +162,7 @@ sed -i '1 s|/usr/bin/env\ ruby|/usr/bin/ruby.%{ruby_version}|' bin/*
 # Set the version of bundler available within the build environment instead
 # of expect a hardcoded version. This ensures we bundle with the available version of bundler no matter which version available
 # NOTE: This relies on the fact that the lock file format does not change between bundler versions (which is not yet the case)
-sed -i "s/2\.6\.7/$(bundle.%{ruby_version} --version | grep -oE '([0-9]+\.?){3}')/g" Gemfile.lock
+sed -i "/^BUNDLED WITH$/{n;s/[0-9.]\+/$(bundle.%{ruby_version} --version | grep -oE '([0-9]+\.?){3}')/}" Gemfile.lock
 
 %build
 bundle.%{ruby_version} config build.nio4r --with-cflags='%{optflags} -Wno-return-type'
@@ -186,11 +186,11 @@ mv vendor %{buildroot}%{lib_dir}
 cp -ar . %{buildroot}%{app_dir}
 ln -s %{data_dir}/tmp %{buildroot}%{app_dir}/tmp
 mkdir -p %{buildroot}%{_bindir}
-ln -s %{app_dir}/bin/rmt-cli %{buildroot}%{_bindir}
-ln -s %{app_dir}/bin/sidekiq %{buildroot}%{_bindir}
-ln -s %{app_dir}/bin/rmt-data-import %{buildroot}%{_bindir}/rmt-data-import
-ln -s %{app_dir}/bin/rmt-test-regsharing %{buildroot}%{_bindir}
-ln -s %{app_dir}/bin/rmt-manual-instance-verify %{buildroot}%{_bindir}
+ln -sr %{buildroot}%{app_dir}/bin/rmt-cli %{buildroot}%{_bindir}
+ln -sr %{buildroot}%{app_dir}/bin/sidekiq %{buildroot}%{_bindir}
+ln -sr %{buildroot}%{app_dir}/bin/rmt-data-import %{buildroot}%{_bindir}
+ln -sr %{buildroot}%{app_dir}/bin/rmt-test-regsharing %{buildroot}%{_bindir}
+ln -sr %{buildroot}%{app_dir}/bin/rmt-manual-instance-verify %{buildroot}%{_bindir}
 install -D -m 644 %{_sourcedir}/rmt-cli.8.gz %{buildroot}%{_mandir}/man8/rmt-cli.8.gz
 install -D -m 644 %{_sourcedir}/rmt.conf.5.gz %{buildroot}%{_mandir}/man5/rmt.conf.5.gz
 
@@ -218,20 +218,17 @@ install -m 444 engines/registration_sharing/package/rmt-server-trim-cache.servic
 install -m 444 engines/registration_sharing/package/rmt-server-trim-cache.timer %{buildroot}%{_unitdir}
 
 mkdir -p %{buildroot}%{_sbindir}
-ln -fs %{_sbindir}/service %{buildroot}%{_sbindir}/rcrmt-server
-ln -fs %{_sbindir}/service %{buildroot}%{_sbindir}/rcrmt-server-migration
-ln -fs %{_sbindir}/service %{buildroot}%{_sbindir}/rcrmt-server-mirror
-ln -fs %{_sbindir}/service %{buildroot}%{_sbindir}/rcrmt-server-sync
-ln -fs %{_sbindir}/service %{buildroot}%{_sbindir}/rcrmt-server-systems-scc-sync
-ln -fs %{_sbindir}/service %{buildroot}%{_sbindir}/rcrmt-uptime-cleanup
+ln -fs service %{buildroot}%{_sbindir}/rcrmt-server
+ln -fs service %{buildroot}%{_sbindir}/rcrmt-server-migration
+ln -fs service %{buildroot}%{_sbindir}/rcrmt-server-mirror
+ln -fs service %{buildroot}%{_sbindir}/rcrmt-server-sync
+ln -fs service %{buildroot}%{_sbindir}/rcrmt-server-systems-scc-sync
+ln -fs service %{buildroot}%{_sbindir}/rcrmt-uptime-cleanup
 
-ln -fs %{_sbindir}/service %{buildroot}%{_sbindir}/rcrmt-server-regsharing
-ln -fs %{_sbindir}/service %{buildroot}%{_sbindir}/rcrmt-server-trim-cache
-ln -fs %{_sbindir}/service %{buildroot}%{_sbindir}/rcrmt-valkey
-ln -fs %{_sbindir}/service %{buildroot}%{_sbindir}/rcrmt-sidekiq
-
-ln -fs %{_sbindir}/service %{buildroot}%{_sbindir}/rcrmt-server-regsharing
-ln -fs %{_sbindir}/service %{buildroot}%{_sbindir}/rcrmt-server-trim-cache
+ln -fs service %{buildroot}%{_sbindir}/rcrmt-server-regsharing
+ln -fs service %{buildroot}%{_sbindir}/rcrmt-server-trim-cache
+ln -fs service %{buildroot}%{_sbindir}/rcrmt-valkey
+ln -fs service %{buildroot}%{_sbindir}/rcrmt-sidekiq
 
 mkdir -p %{buildroot}%{_sysconfdir}
 mv %{_builddir}/rmt.conf %{buildroot}%{_sysconfdir}/rmt.conf
@@ -326,14 +323,14 @@ ansible-playbook tests/test_playbook.yml
 
 %files
 %attr(0755,root,root) %{app_dir}
-%attr(0755,root,root) %{app_dir}/public/tools
 %exclude %{app_dir}/ansible/
 %exclude %{app_dir}/engines/
 %exclude %{app_dir}/package/
 %attr(-,%{rmt_user},%{rmt_group}) %{data_dir}
-%dir %{data_dir}
-%dir %{data_dir}/public/repo
-%dir %{data_dir}/public/suma
+# The post script creates these symlinks, not the install section, so that admins can relocate them (bsc#1188043).
+# The ghost entries keep rpm from deleting them on upgrade.
+%ghost %{app_dir}/public/repo
+%ghost %{app_dir}/public/suma
 %attr(-,%{rmt_user},%{rmt_group}) %{conf_dir}
 %dir %{_libexecdir}/supportconfig
 %dir %{_libexecdir}/supportconfig/plugins
@@ -382,7 +379,12 @@ ansible-playbook tests/test_playbook.yml
 %dir %{_sysconfdir}/nginx
 %dir %{_sysconfdir}/nginx/vhosts.d
 %config(noreplace) %{_sysconfdir}/nginx/vhosts.d/rmt-server-http.conf
+%if 0%{?suse_version} >= 1600
+# The Ansible playbook writes the HTTPS vhost with its certificates. Without them, nginx fails (bsc#1294644).
+%ghost %config(noreplace) %{_sysconfdir}/nginx/vhosts.d/rmt-server-https.conf
+%else
 %config(noreplace) %{_sysconfdir}/nginx/vhosts.d/rmt-server-https.conf
+%endif
 
 %files pubcloud
 %{_bindir}/rmt-test-regsharing
