@@ -11,3 +11,8 @@ RUN zypper --non-interactive install --no-recommends ruby3.4 ruby3.4-devel
 
 RUN mkdir /usr/src/rmt-server
 WORKDIR /usr/src/rmt-server
+
+# Install the gems in a cached image layer. Docker rebuilds it only when
+# Gemfile or Gemfile.lock changes, so each CI run skips the gem compilation.
+COPY Gemfile Gemfile.lock ./
+RUN bundle install

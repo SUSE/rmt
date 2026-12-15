@@ -31,9 +31,6 @@ on:
 
 env:
   SOURCE: /usr/src/rmt-server
-  SCC_USERNAME: ${{ secrets.SCC_USERNAME }}
-  SCC_PASSWORD: ${{ secrets.SCC_PASSWORD }}
-  SYSTEM_UUID: ${{ secrets.SYSTEM_UUID }}
 
   # Within containters Github Actions does create a bridged network exposing
   # the service named after its label
@@ -59,7 +56,7 @@ jobs:
         ports:
           - 3306:3306
         options: >-
-          --health-cmd="mysqladmin ping"
+          --health-cmd="mariadb-admin ping"
           --health-interval=10s
           --health-timeout=5s
           --health-retries=3
@@ -91,10 +88,29 @@ jobs:
           name: rmt-server-rpms
           path: ${{ env.SOURCE }}/tmp/artifacts/*.rpm
 
+      - name: test RPM upgrade from last release
+        run: |
+          bash ci/rmt-test-upgrade
+
       - name: configure RMT to run feature tests
+        env:
+          SCC_USERNAME: ${{ secrets.SCC_USERNAME }}
+          SCC_PASSWORD: ${{ secrets.SCC_PASSWORD }}
+          SYSTEM_UUID: ${{ secrets.SYSTEM_UUID }}
         run: |
           bash ci/rmt-configure
 
       - name: run feature tests
         run: |
           bash ci/rmt-run-feature-tests
+
+  # Fresh install with the ansible-rmt-server playbook in a systemd container.
+  # The make target starts its own privileged container, so this job runs on
+  # the runner itself. It needs no SCC credentials.
+  ansible-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: build RPMs, run the playbook twice and test the result
+        run: make ci-ansible-test CI_DISTRO=tumbleweed

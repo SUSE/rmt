@@ -91,7 +91,7 @@ GEM
       racc
     ffaker (2.25.0)
     ffi (1.17.4-x86_64-linux-gnu)
-    fiddle (1.1.8)
+    fiddle (1.1.9)
     forwardable (1.4.0)
     gettext (3.5.2)
       erubi
@@ -407,4 +407,4 @@ RUBY VERSION
    ruby 3.4.8p72
 
 BUNDLED WITH
-   2.6.7
+   4.1.2
