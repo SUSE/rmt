@@ -117,6 +117,15 @@ class RMT::CLI::Base < Thor
 
   end
 
+  # Thor resolves help only one level deep. Without this, `rmt-cli repos custom list --help`
+  # prints the `repos custom` overview instead of the help for `list`.
+  def help(command = nil, subcommand = false)
+    nested = self.class.subcommand_classes[command]
+    return nested.command_help(shell, subcommand) if nested && subcommand.is_a?(String)
+
+    super
+  end
+
   protected
 
   def logger

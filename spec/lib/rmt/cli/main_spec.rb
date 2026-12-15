@@ -27,6 +27,16 @@ RSpec.describe RMT::CLI::Main, :with_fakefs do
       it 'displays help' do
         expect { command }.to output(/Commands:/).to_stdout
       end
+
+      [%w[repos custom list --help], %w[repos help custom list]].each do |args|
+        context "with '#{args.join(' ')}'" do
+          let(:argv) { args }
+
+          it 'displays the help of the nested command' do
+            expect { command }.to output(/Usage:\n  \S+ repos custom list\n\nOptions:\n.*--csv/).to_stdout
+          end
+        end
+      end
     end
 
     ['version', '-v', '--version'].each do |version|
