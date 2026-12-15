@@ -464,5 +464,24 @@ RSpec.describe RMT::CLI::Clean do
       include_examples 'removes files'
       include_examples 'removes database entries'
     end
+
+    context 'when a repository cannot be processed' do
+      include_context 'default dangling files setup'
+      include_context 'mirror repositories with dangling files'
+      include_context 'command with non-interactive mode'
+
+      let(:broken_repomd) { File.join(dummy_repo[:dir], 'repodata', 'repomd.xml') }
+
+      before { File.write(broken_repomd, '') }
+
+      it 'warns, skips the broken repository and cleans the others' do
+        expect { command }
+          .to output(/Skipping '#{broken_repomd}', it cannot be processed/).to_stderr
+          .and output(/Directory: #{dummy_repo_with_src[:dir]}/).to_stdout
+
+        expect(dangling_files.values_at(:rpm2, :drpm2).map { |f| File.exist?(f[:file]) }).to all(be true)
+        expect(dangling_files.values_at(:rpm1, :drpm1).map { |f| File.exist?(f[:file]) }).to all(be false)
+      end
+    end
   end
 end
