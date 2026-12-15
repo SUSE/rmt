@@ -66,7 +66,7 @@ msgid "All repositories have already been enabled."
 msgstr "Alle Repositorys wurden bereits aktiviert."
 
 msgid "Another instance of this command is already running. Terminate the other instance or wait for it to finish."
-msgstr "Mindestens ein ausgewähltes Gerät ist bereits konfiguriert. Beenden Sie die Konfiguration oder warten Sie, bis sie beendet ist."
+msgstr "Eine andere Instanz dieses Befehls wird bereits ausgeführt. Beenden Sie die andere Instanz oder warten Sie, bis sie abgeschlossen ist."
 
 #. i18n: architecture
 msgid "Arch"
