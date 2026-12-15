@@ -3,6 +3,7 @@ VERSION       = $(shell ruby -e 'require "./lib/rmt.rb"; print RMT::VERSION')
 
 # Load environment variables from .env file (if present)
 -include .env
+export SCC_USERNAME SCC_PASSWORD
 
 # =============================================================================
 # Phony Targets
@@ -12,7 +13,7 @@ VERSION       = $(shell ruby -e 'require "./lib/rmt.rb"; print RMT::VERSION')
 .PHONY: build build-tarball dist man
 .PHONY: ansible-deploy ansible-check
 .PHONY: database-up server shell console public_repo
-.PHONY: ci-env-check ci-build ci-up ci-wait ci-start-mariadb
+.PHONY: ci-env-check ci-build ci-up ci-wait ci-start-mariadb ci-setup-database ci-upgrade-test
 .PHONY: ci-build-rpms ci-install-rpms ci-tests ci-down ci-clean
 .PHONY: ci-all ci-status ci-logs ci-shell ci-build-flavours ci-ansible-test
 
@@ -154,7 +155,7 @@ build-tarball: clean man ## Build RMT distribution tarball
 	@find $(NAME)-$(VERSION)/ansible -name "*.retry" -delete 2>/dev/null || true
 
 	@mv $(NAME)-$(VERSION)/.bundle/config_packaging $(NAME)-$(VERSION)/.bundle/config
-	cd $(NAME)-$(VERSION) && bundle package
+	cd $(NAME)-$(VERSION) && bundle cache --no-install
 	rm -rf $(NAME)-$(VERSION)/vendor/bundle/
 
 	@mkdir $(NAME)-$(VERSION)/support
@@ -224,11 +225,11 @@ ci-build: ## Build the systemd-enabled CI Docker image
 
 ci-up: ci-build ## Start the systemd-enabled CI container
 	@if docker ps -a --format '{{.Names}}' | grep -q "^$(CI_CONTAINER)$$"; then \
-		echo "==> Container $(CI_CONTAINER) already exists. Run 'make ci-down' first."; \
+		echo "==> Container $(CI_CONTAINER) already exists. Run 'make ci-down CI_DISTRO=$(CI_DISTRO)' first."; \
 		exit 1; \
 	fi
 	@echo "==> Starting systemd container $(CI_CONTAINER)..."
-	docker run -d \
+	@docker run -d \
 		--name $(CI_CONTAINER) \
 		--privileged \
 		--cgroupns=host \
@@ -248,11 +249,12 @@ ci-wait: ci-up ## Wait for the systemd container to be ready
 		sleep 1; \
 	done; \
 	echo "  ERROR: systemd did not start within 60 seconds"; \
+	docker exec $(CI_CONTAINER) systemctl --failed --no-pager; \
 	exit 1
 
 ci-start-mariadb: ci-wait ## Install and start MariaDB inside the CI container
 	@echo "==> Starting MariaDB..."
-	docker exec $(CI_CONTAINER) bash -c '\
+	@docker exec $(CI_CONTAINER) bash -c '\
 		set -e; \
 		if ! command -v mariadb-install-db >/dev/null 2>&1; then \
 			echo "  Installing MariaDB server..."; \
@@ -260,11 +262,11 @@ ci-start-mariadb: ci-wait ## Install and start MariaDB inside the CI container
 		fi; \
 		if [ ! -d /var/lib/mysql ]; then \
 			echo "  Initializing MariaDB data directory..."; \
-			mariadb-install-db --user=mysql --datadir=/var/lib/mysql; \
+			mariadb-install-db --user=mysql --datadir=/var/lib/mysql >/dev/null; \
 		fi; \
 		systemctl start mariadb; \
 		for i in $$(seq 1 30); do \
-			if mysqladmin ping --silent 2>/dev/null; then \
+			if mariadb-admin ping --silent 2>/dev/null; then \
 				echo "  MariaDB is ready"; \
 				exit 0; \
 			fi; \
@@ -276,19 +278,19 @@ ci-start-mariadb: ci-wait ## Install and start MariaDB inside the CI container
 
 ci-setup-database: ci-start-mariadb ## Create the RMT database user in MariaDB
 	@echo "==> Creating RMT database user..."
-	docker exec $(CI_CONTAINER) bash -c '\
+	@docker exec $(CI_CONTAINER) bash -c '\
 		set -e; \
-		mysql -u root -e "CREATE USER IF NOT EXISTS '\''rmt'\''@'\''127.0.0.1'\'' IDENTIFIED BY '\''rmt'\'';"; \
-		mysql -u root -e "CREATE USER IF NOT EXISTS '\''rmt'\''@'\''localhost'\'' IDENTIFIED BY '\''rmt'\'';"; \
-		mysql -u root -e "GRANT ALL PRIVILEGES ON *.* TO '\''rmt'\''@'\''127.0.0.1'\'';"; \
-		mysql -u root -e "GRANT ALL PRIVILEGES ON *.* TO '\''rmt'\''@'\''localhost'\'';"; \
-		mysql -u root -e "FLUSH PRIVILEGES;"; \
+		mariadb -u root -e "\
+			CREATE USER IF NOT EXISTS '\''rmt'\''@'\''127.0.0.1'\'' IDENTIFIED BY '\''rmt'\''; \
+			CREATE USER IF NOT EXISTS '\''rmt'\''@'\''localhost'\'' IDENTIFIED BY '\''rmt'\''; \
+			GRANT ALL PRIVILEGES ON *.* TO '\''rmt'\''@'\''127.0.0.1'\''; \
+			GRANT ALL PRIVILEGES ON *.* TO '\''rmt'\''@'\''localhost'\'';"; \
 		echo "  Database user created" \
 	'
 
 ci-build-rpms: ci-setup-database ## Install Ruby deps, build RPMs, and validate packaging
 	@echo "==> Installing dependencies and building RPMs..."
-	docker exec $(CI_CONTAINER) bash -c '\
+	@docker exec $(CI_CONTAINER) bash -c '\
 		set -e; \
 		cd $(CI_SOURCE); \
 		bundle install; \
@@ -296,8 +298,16 @@ ci-build-rpms: ci-setup-database ## Install Ruby deps, build RPMs, and validate 
 		bash ci/rmt-validate-packaging \
 	'
 
+ci-upgrade-test: ci-build-rpms ## Install the released RPMs from the distro repos and upgrade them (CI_DISTRO=tumbleweed only)
+	@echo "==> Testing the RPM upgrade from the released package..."
+	@docker exec -e OLD_REPO -e OLD_VERSION $(CI_CONTAINER) bash -c '\
+		set -e; \
+		cd $(CI_SOURCE); \
+		bash ci/rmt-test-upgrade \
+	'
+
 ci-env-check: ## Check required environment variables are setup
-	@if [ -z "$(SCC_USERNAME)" ] || [ -z "$(SCC_PASSWORD)" ]; then \
+	@if [ -z "$$SCC_USERNAME" ] || [ -z "$$SCC_PASSWORD" ]; then \
 		echo "ERROR: SCC_USERNAME and SCC_PASSWORD not found in .env"; \
 		echo "       Copy .env.example to .env if needed and set your credentials."; \
 		exit 1; \
@@ -305,20 +315,15 @@ ci-env-check: ## Check required environment variables are setup
 
 ci-install-rpms: ci-env-check ci-build-rpms ## Install RPMs, create config, and set up database
 	@echo "==> Configuring RMT..."
-	docker exec $(CI_CONTAINER) bash -c '\
+	@docker exec -e SCC_USERNAME -e SCC_PASSWORD $(CI_CONTAINER) bash -c '\
 		set -e; \
-		echo "export SCC_USERNAME=$(SCC_USERNAME)" > /tmp/.ci-creds; \
-		echo "export SCC_PASSWORD=$(SCC_PASSWORD)" >> /tmp/.ci-creds; \
-		chmod 600 /tmp/.ci-creds; \
 		cd $(CI_SOURCE); \
-		source /tmp/.ci-creds; \
-		bash ci/rmt-configure; \
-		rm -f /tmp/.ci-creds \
+		bash ci/rmt-configure \
 	'
 
 ci-tests: ci-install-rpms ## Run feature tests
 	@echo "==> Running feature tests..."
-	docker exec $(CI_CONTAINER) bash -c '\
+	@docker exec $(CI_CONTAINER) bash -c '\
 		set -e; \
 		cd $(CI_SOURCE); \
 		bash ci/rmt-run-feature-tests \
@@ -326,9 +331,9 @@ ci-tests: ci-install-rpms ## Run feature tests
 
 ci-ansible-test: ci-build-rpms ## Install RPMs, run the Ansible playbook twice and test the result
 	@echo "==> Removing the CI database user, so the playbook sets up the database itself..."
-	docker exec $(CI_CONTAINER) mysql -u root -e "DROP USER IF EXISTS 'rmt'@'localhost', 'rmt'@'127.0.0.1'; DROP DATABASE IF EXISTS rmt;"
+	docker exec $(CI_CONTAINER) mariadb -u root -e "DROP USER IF EXISTS 'rmt'@'localhost', 'rmt'@'127.0.0.1'; DROP DATABASE IF EXISTS rmt;"
 	@echo "==> Installing RPMs..."
-	docker exec $(CI_CONTAINER) bash -c '\
+	@docker exec $(CI_CONTAINER) bash -c '\
 		set -e; \
 		cd /usr/src/packages/RPMS; \
 		zypper --non-interactive install --allow-unsigned-rpm openssl curl \
@@ -339,12 +344,12 @@ ci-ansible-test: ci-build-rpms ## Install RPMs, run the Ansible playbook twice a
 	@echo "==> Testing that nginx starts before the playbook runs (bsc#1294644)..."
 	docker exec $(CI_CONTAINER) bash -c 'nginx -t && systemctl start nginx'
 	@echo "==> Running the playbook..."
-	docker exec $(CI_CONTAINER) bash -c '\
+	@docker exec $(CI_CONTAINER) bash -c '\
 		cd /usr/share/ansible/rmt && \
 		ansible-playbook site.yml -e @$(CI_SOURCE)/ci/ansible-test-vars.yml \
 	'
 	@echo "==> Running the playbook again, it must not change anything..."
-	docker exec $(CI_CONTAINER) bash -c '\
+	@docker exec $(CI_CONTAINER) bash -c '\
 		set -eo pipefail; \
 		cd /usr/share/ansible/rmt; \
 		ansible-playbook site.yml -e @$(CI_SOURCE)/ci/ansible-test-vars.yml | tee /tmp/ansible-second-run.log; \
@@ -352,7 +357,7 @@ ci-ansible-test: ci-build-rpms ## Install RPMs, run the Ansible playbook twice a
 			{ echo "  ERROR: the second playbook run changed something"; exit 1; } \
 	'
 	@echo "==> Testing services, certificates and nginx..."
-	docker exec $(CI_CONTAINER) bash -c '\
+	@docker exec $(CI_CONTAINER) bash -c '\
 		set -eo pipefail; \
 		systemctl is-active mariadb nginx rmt-server rmt-server-sync.timer rmt-server-mirror.timer rmt-server-systems-scc-sync.timer rmt-uptime-cleanup.timer; \
 		systemctl is-enabled rmt-server-sync.timer rmt-server-mirror.timer rmt-server-systems-scc-sync.timer rmt-uptime-cleanup.timer; \
@@ -367,7 +372,7 @@ ci-ansible-test: ci-build-rpms ## Install RPMs, run the Ansible playbook twice a
 	'
 	@echo "==> All Ansible end-to-end tests passed! Run 'make ci-down' to remove the container."
 
-ci-all: ci-env-check ci-build ci-up ci-start-mariadb ci-setup-database ci-build-rpms ci-install-rpms ci-tests ci-down ## Run the full CI pipeline locally
+ci-all: ci-env-check ci-build ci-up ci-start-mariadb ci-setup-database ci-build-rpms $(if $(filter tumbleweed,$(CI_DISTRO)),ci-upgrade-test) ci-install-rpms ci-tests ci-down ## Run the full CI pipeline locally
 
 ci-down: ## Stop and remove the CI container
 	@echo "==> Stopping container $(CI_CONTAINER)..."

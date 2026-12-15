@@ -1,0 +1,61 @@
+#!/bin/bash
+# Install the rmt-server release from the distribution repo, upgrade it to
+# the rpms built by ci/rmt-build-rpm, and test the upgraded installation.
+set -e
+
+# Where is the rmt-server source code located
+SOURCE=${SOURCE:-/usr/src/rmt-server}
+
+# Where is the rpm build environment to be found
+BUILD_DIR=${BUILD_DIR:-/usr/src/packages}
+
+# Current version we are working with
+VERSION=$(ruby -r "$SOURCE/lib/rmt" -e 'print RMT::VERSION')
+
+# Optional zypper repo alias for the released rmt-server packages.
+# Without it, zypper installs the newest release from the configured distribution repos.
+OLD_REPO=${OLD_REPO:-}
+
+# Optional released version to upgrade from, for example 3.1.0.
+# Without it, zypper installs the newest release.
+OLD_VERSION=${OLD_VERSION:-}
+
+# Installation path to RMT installed via rpm
+INSTALL_DIR=${INSTALL_DIR:-/usr/share/rmt}
+
+LINKS=(repo suma)
+
+group() { echo "::group::$1"; }
+groupend() { echo "::groupend::"; }
+fail() { echo "::error::$1"; exit 1; }
+
+group "install released rmt-server${OLD_VERSION:+ $OLD_VERSION}${OLD_REPO:+ from $OLD_REPO}"
+  zypper --non-interactive install ${OLD_REPO:+--from "$OLD_REPO"} \
+    "rmt-server${OLD_VERSION:+=$OLD_VERSION}" "rmt-server-config${OLD_VERSION:+=$OLD_VERSION}"
+  echo "installed before upgrade: $(rpm -q rmt-server)"
+  for link in "${LINKS[@]}"; do
+    [ -L "$INSTALL_DIR/public/$link" ] || fail "released package did not create $INSTALL_DIR/public/$link"
+  done
+groupend
+
+group "upgrade to rmt-server-$VERSION from $BUILD_DIR/RPMS"
+pushd "$BUILD_DIR/RPMS/"
+  # --oldpackage: the local build can have a lower release than the distribution package
+  zypper --non-interactive --no-refresh install --oldpackage --allow-unsigned-rpm \
+    "x86_64/rmt-server-config-${VERSION}"-*.x86_64.rpm \
+    "x86_64/rmt-server-${VERSION}"-*.x86_64.rpm
+  echo "installed after upgrade: $(rpm -q rmt-server)"
+popd
+groupend
+
+group "test upgraded installation"
+  for link in "${LINKS[@]}"; do
+    path="$INSTALL_DIR/public/$link"
+    [ "$(readlink "$path")" = "/var/lib/rmt/public/$link" ] || fail "$path is not a link to /var/lib/rmt/public/$link"
+    [ "$(rpm -qf --qf '%{NAME}' "$path")" = rmt-server ] || fail "$path is not owned by rmt-server"
+  done
+  # rmt-cli mirror creates directories below public/suma as the _rmt user
+  runuser -u _rmt -- mkdir "$INSTALL_DIR/public/suma/ci-upgrade-test"
+  rmdir "$INSTALL_DIR/public/suma/ci-upgrade-test"
+  echo "upgrade test passed"
+groupend
