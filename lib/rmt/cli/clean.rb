@@ -110,6 +110,11 @@ class RMT::CLI::Clean < RMT::CLI::Base
       next nil if dangling_packages.empty?
 
       [repo_base_dir, dangling_packages]
+    rescue StandardError => e
+      # Skip the repository: treating it as empty would delete all its packages.
+      message = _("Skipping '%{file}', it cannot be processed: %{error}") % { file: repomd_file, error: e.message }
+      warn "\e[31m#{message}\e[0m"
+      nil
     end.compact_blank
   end
 
