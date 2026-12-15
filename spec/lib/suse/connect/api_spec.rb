@@ -555,12 +555,24 @@ RSpec.describe SUSE::Connect::Api do
         expect { api_request }.to raise_error(
           an_instance_of(SUSE::Connect::Api::RequestError).and(
             having_attributes(
+              message: 'SCC API request to http://example.org/api_method failed with HTTP 503: Something went terribly wrong!',
               response: an_instance_of(Typhoeus::Response).and(
                 having_attributes(body: response_data)
               )
             )
           )
         )
+      end
+
+      context 'with a JSON error body' do
+        let(:response_data) { { type: 'error', error: 'Invalid proxy UUID', localized_error: 'Ungueltige UUID' }.to_json }
+
+        it 'uses the error field in the message' do
+          expect { api_request }.to raise_error(
+            SUSE::Connect::Api::RequestError,
+            'SCC API request to http://example.org/api_method failed with HTTP 503: Invalid proxy UUID'
+          )
+        end
       end
     end
   end

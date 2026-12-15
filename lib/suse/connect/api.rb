@@ -14,7 +14,12 @@ module SUSE
 
         def initialize(response)
           @response = response
-          super()
+          error = begin
+            JSON.parse(response.body.to_s)['error']
+          rescue StandardError # not JSON, or JSON without an error field
+            nil
+          end
+          super("SCC API request to #{response.request.url} failed with HTTP #{response.code}: #{error || response.body}")
         end
       end
 
