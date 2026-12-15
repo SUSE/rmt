@@ -13,6 +13,10 @@ RSpec.describe Api::Connect::V3::Subscriptions::SystemsController do
 
       it { is_expected.to be_successful }
 
+      it 'sets last_seen_at, so that purge can remove the system later' do
+        expect(System.last.last_seen_at).to be_within(1.minute).of(Time.zone.now)
+      end
+
       describe 'JSON response' do
         subject { json_response }
 
