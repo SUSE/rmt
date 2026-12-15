@@ -1,7 +1,11 @@
 class Api::Connect::V3::Subscriptions::SystemsController < Api::Connect::BaseController
 
   def announce_system
-    @system = System.create!(hostname: params[:hostname], system_information: info_params(:hwinfo)[:hwinfo].to_json)
+    @system = System.create!(
+      hostname: params[:hostname],
+      system_information: info_params(:hwinfo)[:hwinfo].to_json,
+      last_seen_at: Time.zone.now
+    )
 
     # Extract any complete profiles, setting the profile response header
     # if invalid or incomplete profiles are detected.
