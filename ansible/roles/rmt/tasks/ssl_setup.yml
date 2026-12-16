@@ -87,6 +87,19 @@
   when: not ansible_check_mode
   notify: Reload nginx
 
+# nginx sends the CA with the server certificate. A client that trusts the certificates of the
+# handshake (for example the "Trust" dialog of Agama) then gets the CA as its trust anchor.
+# A separate file, because changing rmt-server.crt makes the task above issue a new certificate.
+- name: Assemble the certificate chain for nginx
+  ansible.builtin.copy:
+    dest: /etc/rmt/ssl/rmt-server-chain.crt
+    content: "{{ lookup('file', '/etc/rmt/ssl/rmt-server.crt') }}\n{{ lookup('file', '/etc/rmt/ssl/rmt-ca.crt') }}\n"
+    mode: "0644"
+    owner: root
+    group: root
+  when: not ansible_check_mode
+  notify: Reload nginx
+
 - name: Provision HTTPS (SSL) nginx config
   ansible.builtin.copy:
     src: rmt_host_http_ssl.conf

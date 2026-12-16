@@ -363,6 +363,8 @@ ci-ansible-test: ci-build-rpms ## Install RPMs, run the Ansible playbook twice a
 		systemctl is-enabled rmt-server-sync.timer rmt-server-mirror.timer rmt-server-systems-scc-sync.timer rmt-uptime-cleanup.timer; \
 		openssl verify -CAfile /etc/rmt/ssl/rmt-ca.crt /etc/rmt/ssl/rmt-server.crt; \
 		openssl x509 -in /etc/rmt/ssl/rmt-server.crt -noout -ext subjectAltName; \
+		test $$(openssl s_client -showcerts -connect localhost:443 </dev/null 2>/dev/null | grep -c "BEGIN CERTIFICATE") -eq 2 || \
+			{ echo "  ERROR: nginx does not send the server certificate and the RMT CA"; exit 1; }; \
 		curl -fsS -o /dev/null http://localhost/tools/rmt-client-setup; \
 		curl -fsSk https://localhost/rmt.crt | cmp - /etc/rmt/ssl/rmt-ca.crt; \
 		curl -fsS -o /dev/null --retry 10 --retry-delay 3 http://localhost/api/health/status; \
