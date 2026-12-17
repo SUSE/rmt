@@ -36,12 +36,16 @@
     For development purposes it can be easier to run with SQLite, to avoid extra dependencies.
     To run RMT with SQLite, switch the database adapter in `config/rmt.yml` to `sqlite3`.
 
-4. **Background jobs:** If you plan on implementing background jobs (via [Active Job](https://guides.rubyonrails.org/v6.1/active_job_basics.html)), you will need to install or utilize a service compatible with the Redis API. We recommend [Valkey](https://valkey.io/), a BSD-licensed server, which is packaged for (open)SUSE distributions:
+4. Background jobs (optional):
+
+    If you plan on implementing background jobs (via [Active Job](https://guides.rubyonrails.org/v6.1/active_job_basics.html)), you will need to install or utilize a service compatible with the Redis API. We recommend [Valkey](https://valkey.io/), a BSD-licensed server, which is packaged for (open)SUSE distributions:
 
     ```
     sudo zypper in valkey
-    sudo systemctl enable --now valkey
+    valkey-server --port 6380 --daemonize yes
     ```
+
+    RMT connects to `redis://127.0.0.1:6380/0` by default. This is the port of the `rmt-valkey` service. If your Valkey server listens on a different address or port, set `REDIS_URL` to that address, for example `REDIS_URL=redis://127.0.0.1:6379/0`.
 
 5. Clone the RMT repository:
     ```
