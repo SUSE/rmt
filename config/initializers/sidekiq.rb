@@ -3,7 +3,7 @@
 # Sidekiq configuration for RMT.
 #
 # We use the REDIS url from the RMT config, which reads from
-# REDIS_URL ENV by default, with fallback to 127.0.0.1:6379
+# REDIS_URL ENV by default, with fallback to 127.0.0.1:6380
 redis_config = {
   url: Settings.try(:redis).try(:url) || 'redis://127.0.0.1:6380/0',
   connect_timeout: 10,
