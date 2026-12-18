@@ -85,7 +85,7 @@ GEM
     factory_bot_rails (6.5.1)
       factory_bot (~> 6.5)
       railties (>= 6.1.0)
-    fakefs (3.3.0)
+    fakefs (3.4.0)
     fast_gettext (4.4.0)
       prime
       racc
