@@ -1,7 +1,7 @@
 -------------------------------------------------------------------
-Wed Sep 30 15:20:26 UTC 2026 - Fergal Mc Carthy <fmccarthy@suse.com>
+Wed Dec 15 15:20:26 UTC 2026 - Thomas Schmidt <tschmidt@suse.com>
 
-- Version 3.3 (unreleased)
+- Version 3.3
   * Add --[no-]revalidate option to rmt-cli mirror to override mirroring.revalidate_repodata (jsc#SCC-567)
   * Add --[no-]verify-checksums option to rmt-cli mirror to verify package checksums
   * Avoid profiles related registration and keepalive failures (jsc#SCC-822)
@@ -13,6 +13,7 @@ Wed Sep 30 15:20:26 UTC 2026 - Fergal Mc Carthy <fmccarthy@suse.com>
   * ansible-rmt-server: enable the RMT systemd timers, because SLE 16 disables them by default (bsc#1286105)
   * Describe the SLE 16 setup with ansible-rmt-server in the rmt-cli man page
   * rmt-server-config: do not install the HTTPS nginx vhost on SLE 16, so nginx starts before the Ansible setup (bsc#1294644)
+  * Update to Rails 8.1.4.1 (bsc#1290568)
 
 -------------------------------------------------------------------
 Thu Sep 17 16:33:16 UTC 2026 - Jesús Bermúdez Velázquez <jesus.bv@suse.com>
