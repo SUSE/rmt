@@ -14,7 +14,12 @@ module SUSE
 
         def initialize(response)
           @response = response
-          super()
+          error = begin
+            JSON.parse(response.body.to_s)['error']
+          rescue StandardError # not JSON, or JSON without an error field
+            nil
+          end
+          super("SCC API request to #{response.request.url} failed with HTTP #{response.code}: #{error || response.body}")
         end
       end
 
@@ -85,14 +90,12 @@ module SUSE
           updated_systems[:systems] = updated_systems[:systems].concat(response[:systems])
         end
       rescue RequestError => e
-        # simplecov:disable TODO: https://github.com/SUSE/rmt/issues/911
+        raise unless e.response.code == 413
+
         # change some params here and start the bulk update.
-        if e.response.code == 413
-          @logger.info("Hit payload limit with: #{system_limit}")
-          system_limit = e.response.headers['X-Payload-Entities-Max-Limit'].to_i
-          send_bulk_system_update(systems, system_limit)
-        end
-      # simplecov:enable
+        @logger.info("Hit payload limit with: #{system_limit}")
+        system_limit = e.response.headers['X-Payload-Entities-Max-Limit'].to_i
+        send_bulk_system_update(systems, system_limit)
       else
         updated_systems
       end
