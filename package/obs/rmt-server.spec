@@ -76,6 +76,12 @@ BuildRequires:  pkgconfig(systemd)
 %if 0%{?suse_version} >= 1600
 BuildRequires:  ansible >= 11
 %endif
+# SLE 16 uses SELinux: allow nginx to connect to RMT on port 4224 (bsc#1289444)
+%if 0%{?suse_version} >= 1600
+%global selinuxbooleans httpd_can_connect_rmt=1
+BuildRequires:  selinux-policy
+%{?selinux_requires}
+%endif
 Requires:       gpg2
 Recommends:     mariadb
 Recommends:     nginx
@@ -457,6 +463,7 @@ getent passwd %{rmt_user} >/dev/null || \
 # Run only on install
 if [ $1 -eq 1 ]; then
 %if 0%{?suse_version} >= 1600
+%selinux_set_booleans -s targeted %{selinuxbooleans}
   echo "To complete the RMT configuration, install 'ansible-rmt-server' package and run:"
   echo "  cd /usr/share/ansible/rmt && ansible-playbook site.yml"
 %else
@@ -494,6 +501,11 @@ fi
 
 %postun
 %service_del_postun rmt-server.target rmt-server.service rmt-server-migration.service rmt-server-mirror.service rmt-server-sync.service rmt-server-systems-scc-sync.service rmt-uptime-cleanup.service
+%if 0%{?suse_version} >= 1600
+if [ $1 -eq 0 ]; then
+%selinux_unset_booleans -s targeted %{selinuxbooleans}
+fi
+%endif
 
 %posttrans config
 # Don't fail if either systemd or nginx are not running

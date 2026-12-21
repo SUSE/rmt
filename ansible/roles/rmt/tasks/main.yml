@@ -81,6 +81,14 @@
     state: started
   when: rmt_needs_db_setup | default(false)
 
+# Lets nginx connect to Puma on port 4224 (bsc#1289444)
+- name: Allow nginx to connect to the RMT backend under SELinux
+  ansible.posix.seboolean:
+    name: httpd_can_connect_rmt
+    state: true
+    persistent: true
+  when: ansible_facts.selinux.status | default('disabled') == 'enabled'
+
 - name: Ensure nginx service is started and enabled
   ansible.builtin.systemd:
     name: nginx
