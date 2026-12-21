@@ -1,0 +1,36 @@
+body {
+  max-width: 900px;
+  margin: 10vh auto;
+  padding: 0 16px;
+  background: #0D2C40;
+  color: white;
+  font-family: Arial, Helvetica, sans-serif;
+  line-height: 1.4;
+}
+
+strong, a {
+  color: #02D35F;
+  text-decoration: none;
+}
+
+pre {
+  padding: 1em;
+  border-radius: 4px;
+  background: black;
+  overflow-x: auto;
+  font-family: "Lucida Console", Monaco, monospace;
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 16px;
+  margin-top: 64px;
+  font-size: 0.8em;
+}
+
+footer a {
+  color: #8696A0;
+}

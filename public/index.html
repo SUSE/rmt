@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RMT</title>
+  <link rel="icon" href="favicon.ico">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <h1><strong>RMT</strong> Repository Mirroring Tool</h1>
+  <p>To register a client machine with this RMT, run these commands as root:</p>
+  <pre><code>curl <span class="host">https://hostname</span>/tools/rmt-client-setup --output rmt-client-setup
+sh rmt-client-setup <span class="host">https://hostname</span></code></pre>
+  <p><a href="/repo">View available repositories</a></p>
+  <footer>
+    <a href="https://scc.suse.com/">Customer Center</a>
+    <a href="https://documentation.suse.com/sles/16.1/html/SLES-rmt-installing-configuring/">Documentation</a>
+    <a href="https://www.github.com/SUSE/rmt/issues/new">Feedback</a>
+    <a href="https://www.suse.com/"><img src="logo.png" alt="SUSE" width="77"></a>
+  </footer>
+  <script>
+    // location.origin is the current protocol, host, and port (if not the default)
+    document.querySelectorAll('.host').forEach(el => el.textContent = location.origin);
+  </script>
+</body>
+</html>
