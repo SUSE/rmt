@@ -76,6 +76,12 @@ BuildRequires:  pkgconfig(systemd)
 %if 0%{?suse_version} >= 1600
 BuildRequires:  ansible >= 11
 %endif
+# SLE 16 uses SELinux: allow nginx to connect to RMT on port 4224 (bsc#1289444)
+%if 0%{?suse_version} >= 1600
+%global selinuxbooleans httpd_can_connect_rmt=1
+# Provides the macros only. No runtime requires: the scriptlets skip hosts without semanage.
+BuildRequires:  selinux-policy
+%endif
 Requires:       gpg2
 Recommends:     mariadb
 Recommends:     nginx
@@ -495,21 +501,24 @@ fi
 %postun
 %service_del_postun rmt-server.target rmt-server.service rmt-server-migration.service rmt-server-mirror.service rmt-server-sync.service rmt-server-systems-scc-sync.service rmt-uptime-cleanup.service
 %if 0%{?suse_version} >= 1600
-if [ $1 -eq 0 ] && selinuxenabled 2>/dev/null; then
-  setsebool -P httpd_can_connect_rmt off 2>/dev/null || :
+# Runs on removal and upgrade: drops the reference of the old package. The
+# macro restores the original value when the last reference is gone.
+if command -v semanage >/dev/null 2>&1; then
+%selinux_unset_booleans -s targeted %{selinuxbooleans}
 fi
 %endif
 
 %posttrans
 %if 0%{?suse_version} >= 1600
-# Allow nginx to connect to RMT on port 4224 (bsc#1289444). Runs on install and
-# update, after a selinux-policy update in the same transaction.
-if selinuxenabled 2>/dev/null; then
-  if ! setsebool -P httpd_can_connect_rmt on 2>/dev/null; then
-    echo "WARNING: The SELinux policy does not know the boolean httpd_can_connect_rmt."
-    echo "nginx cannot connect to RMT. Update selinux-policy, then run:"
-    echo "  setsebool -P httpd_can_connect_rmt on"
-  fi
+# Runs on install and upgrade, after the %%postun of the old package, so the
+# macro reference count stays at one even if an earlier run skipped the boolean.
+# It also runs after a selinux-policy update in the same transaction.
+if semanage boolean -l 2>/dev/null | grep -q '^httpd_can_connect_rmt '; then
+%selinux_set_booleans -s targeted %{selinuxbooleans}
+elif selinuxenabled 2>/dev/null; then
+  echo "WARNING: semanage is missing, or the SELinux policy does not know the boolean httpd_can_connect_rmt."
+  echo "nginx cannot connect to RMT. Update selinux-policy, then run:"
+  echo "  setsebool -P httpd_can_connect_rmt on"
 fi
 %endif
 
