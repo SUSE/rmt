@@ -130,6 +130,10 @@ class RMT::Downloader
   end
 
   def finalize_download(response, downloaded_file, file)
+    if File.empty?(downloaded_file.path) && (file.size.nil? || file.size.positive?)
+      raise RMT::Downloader::Exception.new(_('%{file} - Downloaded file is empty') % { file: file.remote_path })
+    end
+
     handle_checksum_verification!(file.checksum_type, file.checksum, downloaded_file)
 
     FileUtils.mv(downloaded_file.path, file.local_path)
