@@ -58,6 +58,13 @@ while IFS= read -r RPM; do
     echo "  ✓ PASS: No forbidden directory claims"
   fi
 
+  # rpmbuild keeps undefined macros as literal text in the scriptlets
+  if rpm -qp --scripts "$RPM" 2>/dev/null | grep -q '%selinux_'; then
+    echo "  ✗ ERROR: Scriptlets contain unexpanded %selinux_ macros"
+    echo "    Install the package that provides macros.selinux-policy in the build root"
+    ((TOTAL_ERRORS++))
+  fi
+
   echo ""
 done <<< "$RPMS"
 

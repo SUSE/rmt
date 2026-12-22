@@ -35,10 +35,11 @@ group "prepare build environment (in $BUILD_DIR)"
 pushd "$BUILD_DIR"
   case "${DISTRO_NAME}-${DISTRO_VERSION}" in
     ("sles-15.7")
-      # Skip installing ansible on SLE 15 SP7
+      # Skip installing ansible and selinux-policy on SLE 15 SP7
       ;;
     (*)
-      zypper --non-interactive install ansible
+      # selinux-policy provides the SELinux RPM macros for the spec file
+      zypper --non-interactive install ansible selinux-policy
       ;;
   esac
   mkdir -p {BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS,OTHERS}
