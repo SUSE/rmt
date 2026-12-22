@@ -53,8 +53,7 @@ module SccSumaApi
     end
 
     # what the MLM endpoint advertises: the activated products at the activated
-    # version only, plus the Manager channels the server redistributes. An MLM
-    # 5.2 server is offered SLES 15 SP7 and the Manager repos, not SP1 to SP6
+    # version only, plus the Manager channels the server redistributes
     def advertised_products
       @advertised_products ||= (activated_products + free_sles_modules + manager_products).uniq
     end
